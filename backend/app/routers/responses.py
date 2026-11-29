@@ -109,3 +109,14 @@ class DetailResponse(StrictModel):
     approval_gates: list[GateRecord]
     approval_gate: GateRecord | None
     audit_logs: list[AuditRecord]
+    current_evidence_version: str
+
+class DecisionResponse(StrictModel):
+    engagement_id: str
+    status: EngagementStatus
+    version: int
+    signed: bool
+    release_authorized: bool
+    signature_sha256: str | None
+    gate: GateRecord
+    audit_head: str

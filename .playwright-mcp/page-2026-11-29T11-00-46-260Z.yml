@@ -1,0 +1,253 @@
+- generic [ref=f13e229]:
+  - complementary [ref=f13e230]:
+    - link "KALKI LLP" [ref=f13e231] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f13e232]: PARTNER WORKSPACE
+    - navigation "Workspace navigation" [ref=f13e233]:
+      - link "Command Center" [ref=f13e234] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=f13e241] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Trust Boundary" [ref=f13e245] [cursor=pointer]:
+        - /url: /#boundary
+      - link "Firm Website" [ref=f13e250] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f13e254]:
+      - generic [ref=f13e255]:
+        - generic [ref=f13e256]:
+          - generic [ref=f13e257]: OLOSTEP MODE
+          - generic [ref=f13e258]: REPLAY
+        - generic [ref=f13e259]:
+          - generic [ref=f13e260]: CREDIT LEDGER
+          - strong [ref=f13e261]: 5,000 / 5,000 CR
+        - generic [ref=f13e264]: Local ledger • not provider balance
+      - generic [ref=f13e539]:
+        - generic [ref=f13e545]:
+          - text: SIGNED IN PARTNER
+          - strong [ref=f13e546]: Asha Rao
+        - button "Sign out" [ref=f13e547] [cursor=pointer]
+  - main [ref=f13e271]:
+    - generic [ref=f13e272]:
+      - generic [ref=f13e273]: KALKI LLP / ENGAGEMENT INSPECTION
+      - generic [ref=f13e274]:
+        - status [ref=f13e275]:
+          - generic [ref=f13e277]: Backend Connected
+        - button "Refresh" [ref=f13e278] [cursor=pointer]
+    - link "Command Center" [ref=f13e286] [cursor=pointer]:
+      - /url: /desk
+    - generic [ref=f13e290]:
+      - generic [ref=f13e291]:
+        - generic [ref=f13e292]:
+          - generic [ref=f13e293]: KLK-2026-4E6CE23F
+          - generic [ref=f13e294]: GDPR
+          - generic [ref=f13e295]: SYNTHETIC
+        - heading "NovaPay Systems" [level=1] [ref=f13e296]
+        - paragraph [ref=f13e297]:
+          - link "https://novapay-deceptive.test" [ref=f13e298] [cursor=pointer]:
+            - /url: https://novapay-deceptive.test/
+      - link "View Compliance Dossier SIGNED" [ref=f13e584] [cursor=pointer]:
+        - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0/dossier
+        - generic [ref=f13e305]: View Compliance Dossier
+        - generic [ref=f13e306]: SIGNED
+    - region "Engagement telemetry" [ref=f13e309]:
+      - generic [ref=f13e310]:
+        - generic [ref=f13e311]: Status
+        - strong [ref=f13e312]: APPROVED (SIGNED)
+        - generic [ref=f13e313]: Persisted workflow state
+      - generic [ref=f13e314]:
+        - generic [ref=f13e315]: Risk Score
+        - strong [ref=f13e316]: 100 / 100
+        - generic [ref=f13e317]: Deterministic severity assessment
+      - generic [ref=f13e318]:
+        - generic [ref=f13e319]: Credits Reserved
+        - strong [ref=f13e320]: 0 / 25 CR
+        - generic [ref=f13e321]: Hard-capped per engagement
+      - generic [ref=f13e322]:
+        - generic [ref=f13e323]: Review Version
+        - strong [ref=f13e324]: v1
+        - generic "1a640d8e6684c3a7696fb6a33ade08767aa82cabb7934d8b68a47e92a42608d1" [ref=f13e325]: SHA 1a640d8e…2608d1
+    - navigation "Investigation pipeline progress" [ref=f13e326]:
+      - generic [ref=f13e327]:
+        - generic [ref=f13e328]: "01"
+        - strong [ref=f13e329]: INTAKE
+      - generic [ref=f13e330]:
+        - generic [ref=f13e331]: "02"
+        - strong [ref=f13e332]: DISCOVERY
+      - generic [ref=f13e333]:
+        - generic [ref=f13e334]: "03"
+        - strong [ref=f13e335]: EVIDENCE
+      - generic [ref=f13e336]:
+        - generic [ref=f13e337]: "04"
+        - strong [ref=f13e338]: CROSS-EXAM
+      - generic [ref=f13e339]:
+        - generic [ref=f13e340]: "05"
+        - strong [ref=f13e341]: REDLINES
+      - generic [ref=f13e342]:
+        - generic [ref=f13e343]: "06"
+        - strong [ref=f13e344]: PARTNER GATE
+    - generic [ref=f13e345]:
+      - region "Forensic inspection workbench" [ref=f13e346]:
+        - tablist [ref=f13e347]:
+          - tab "Findings & Redlines (3)" [ref=f13e348] [cursor=pointer]
+          - tab "Live Trace (14)" [ref=f13e349] [cursor=pointer]
+          - tab "Evidence Locker (3)" [ref=f13e350] [cursor=pointer]
+          - tab "Audit Chain (15)" [active] [selected] [ref=f13e585] [cursor=pointer]
+        - tabpanel "Audit chain" [ref=f13e610]:
+          - generic [ref=f13e611]: HASH CHAIN CONTINUITY VERIFIED
+          - list [ref=f13e616]:
+            - listitem [ref=f13e617]:
+              - generic [ref=f13e618]:
+                - generic [ref=f13e619]: "#1"
+                - strong [ref=f13e620]: system
+                - generic [ref=f13e621]: step
+                - time [ref=f13e622]: 2026-11-29T10:55:03.635087+00:00
+              - generic [ref=f13e623]:
+                - generic [ref=f13e624]: 00000000…000000 → db28b2bf…0d7657
+                - button "Inspect Event" [ref=f13e625] [cursor=pointer]
+            - listitem [ref=f13e629]:
+              - generic [ref=f13e630]:
+                - generic [ref=f13e631]: "#2"
+                - strong [ref=f13e632]: system
+                - generic [ref=f13e633]: step
+                - time [ref=f13e634]: 2026-11-29T10:55:03.649436+00:00
+              - generic [ref=f13e635]:
+                - generic [ref=f13e636]: db28b2bf…0d7657 → 77e3386c…147877
+                - button "Inspect Event" [ref=f13e637] [cursor=pointer]
+            - listitem [ref=f13e641]:
+              - generic [ref=f13e642]:
+                - generic [ref=f13e643]: "#3"
+                - strong [ref=f13e644]: system
+                - generic [ref=f13e645]: step
+                - time [ref=f13e646]: 2026-11-29T10:55:03.686014+00:00
+              - generic [ref=f13e647]:
+                - generic [ref=f13e648]: 77e3386c…147877 → 32928c15…b0f330
+                - button "Inspect Event" [ref=f13e649] [cursor=pointer]
+            - listitem [ref=f13e653]:
+              - generic [ref=f13e654]:
+                - generic [ref=f13e655]: "#4"
+                - strong [ref=f13e656]: system
+                - generic [ref=f13e657]: step
+                - time [ref=f13e658]: 2026-11-29T10:55:03.701474+00:00
+              - generic [ref=f13e659]:
+                - generic [ref=f13e660]: 32928c15…b0f330 → b29fa95e…1c1e98
+                - button "Inspect Event" [ref=f13e661] [cursor=pointer]
+            - listitem [ref=f13e665]:
+              - generic [ref=f13e666]:
+                - generic [ref=f13e667]: "#5"
+                - strong [ref=f13e668]: system
+                - generic [ref=f13e669]: step
+                - time [ref=f13e670]: 2026-11-29T10:55:03.942127+00:00
+              - generic [ref=f13e671]:
+                - generic [ref=f13e672]: b29fa95e…1c1e98 → cb98e5c4…a8492d
+                - button "Inspect Event" [ref=f13e673] [cursor=pointer]
+            - listitem [ref=f13e677]:
+              - generic [ref=f13e678]:
+                - generic [ref=f13e679]: "#6"
+                - strong [ref=f13e680]: system
+                - generic [ref=f13e681]: step
+                - time [ref=f13e682]: 2026-11-29T10:55:03.964290+00:00
+              - generic [ref=f13e683]:
+                - generic [ref=f13e684]: cb98e5c4…a8492d → 540487a5…ef850a
+                - button "Inspect Event" [ref=f13e685] [cursor=pointer]
+            - listitem [ref=f13e689]:
+              - generic [ref=f13e690]:
+                - generic [ref=f13e691]: "#7"
+                - strong [ref=f13e692]: system
+                - generic [ref=f13e693]: step
+                - time [ref=f13e694]: 2026-11-29T10:55:03.987911+00:00
+              - generic [ref=f13e695]:
+                - generic [ref=f13e696]: 540487a5…ef850a → d81ef0f4…ff4561
+                - button "Inspect Event" [ref=f13e697] [cursor=pointer]
+            - listitem [ref=f13e701]:
+              - generic [ref=f13e702]:
+                - generic [ref=f13e703]: "#8"
+                - strong [ref=f13e704]: system
+                - generic [ref=f13e705]: step
+                - time [ref=f13e706]: 2026-11-29T10:55:04.008172+00:00
+              - generic [ref=f13e707]:
+                - generic [ref=f13e708]: d81ef0f4…ff4561 → 3a81ff5d…e72d51
+                - button "Inspect Event" [ref=f13e709] [cursor=pointer]
+            - listitem [ref=f13e713]:
+              - generic [ref=f13e714]:
+                - generic [ref=f13e715]: "#9"
+                - strong [ref=f13e716]: system
+                - generic [ref=f13e717]: step
+                - time [ref=f13e718]: 2026-11-29T10:55:04.030293+00:00
+              - generic [ref=f13e719]:
+                - generic [ref=f13e720]: 3a81ff5d…e72d51 → 28f4db50…dc61b1
+                - button "Inspect Event" [ref=f13e721] [cursor=pointer]
+            - listitem [ref=f13e725]:
+              - generic [ref=f13e726]:
+                - generic [ref=f13e727]: "#10"
+                - strong [ref=f13e728]: system
+                - generic [ref=f13e729]: step
+                - time [ref=f13e730]: 2026-11-29T10:55:04.050631+00:00
+              - generic [ref=f13e731]:
+                - generic [ref=f13e732]: 28f4db50…dc61b1 → 125eedf4…813624
+                - button "Inspect Event" [ref=f13e733] [cursor=pointer]
+            - listitem [ref=f13e737]:
+              - generic [ref=f13e738]:
+                - generic [ref=f13e739]: "#11"
+                - strong [ref=f13e740]: system
+                - generic [ref=f13e741]: step
+                - time [ref=f13e742]: 2026-11-29T10:55:04.065754+00:00
+              - generic [ref=f13e743]:
+                - generic [ref=f13e744]: 125eedf4…813624 → fe369a4e…30b73a
+                - button "Inspect Event" [ref=f13e745] [cursor=pointer]
+            - listitem [ref=f13e749]:
+              - generic [ref=f13e750]:
+                - generic [ref=f13e751]: "#12"
+                - strong [ref=f13e752]: system
+                - generic [ref=f13e753]: step
+                - time [ref=f13e754]: 2026-11-29T10:55:04.083906+00:00
+              - generic [ref=f13e755]:
+                - generic [ref=f13e756]: fe369a4e…30b73a → ed8cebda…e0d122
+                - button "Inspect Event" [ref=f13e757] [cursor=pointer]
+            - listitem [ref=f13e761]:
+              - generic [ref=f13e762]:
+                - generic [ref=f13e763]: "#13"
+                - strong [ref=f13e764]: system
+                - generic [ref=f13e765]: step
+                - time [ref=f13e766]: 2026-11-29T10:55:04.098825+00:00
+              - generic [ref=f13e767]:
+                - generic [ref=f13e768]: ed8cebda…e0d122 → a4b6bd3c…206291
+                - button "Inspect Event" [ref=f13e769] [cursor=pointer]
+            - listitem [ref=f13e773]:
+              - generic [ref=f13e774]:
+                - generic [ref=f13e775]: "#14"
+                - strong [ref=f13e776]: system
+                - generic [ref=f13e777]: terminal
+                - time [ref=f13e778]: 2026-11-29T10:55:04.125825+00:00
+              - generic [ref=f13e779]:
+                - generic [ref=f13e780]: a4b6bd3c…206291 → d8c2ca14…587700
+                - button "Inspect Event" [ref=f13e781] [cursor=pointer]
+            - listitem [ref=f13e785]:
+              - generic [ref=f13e786]:
+                - generic [ref=f13e787]: "#15"
+                - strong [ref=f13e788]: Asha Rao <asha@kalki.test>
+                - generic [ref=f13e789]: partner_decision
+                - time [ref=f13e790]: 2026-11-29T11:00:00.002813+00:00
+              - generic [ref=f13e791]:
+                - generic [ref=f13e792]: d8c2ca14…587700 → 0fd05d25…75699b
+                - button "Inspect Event" [ref=f13e793] [cursor=pointer]
+      - complementary "Managing Partner Judgment Gate" [ref=f13e491]:
+        - generic [ref=f13e492]:
+          - generic [ref=f13e493]:
+            - generic [ref=f13e494]: MANAGING PARTNER JUDGMENT GATE
+            - generic [ref=f13e495]: APPROVED & SIGNED
+          - generic [ref=f13e496]:
+            - generic [ref=f13e590]:
+              - strong [ref=f13e591]: Dossier Approved & Cryptographically Signed
+              - generic [ref=f13e592]: Authorized for v1
+            - generic [ref=f13e593]:
+              - term [ref=f13e594]: APPROVED BY
+              - definition [ref=f13e595]: Asha Rao <asha@kalki.test>
+              - term [ref=f13e596]: APPROVED AT
+              - definition [ref=f13e597]: 2026-11-29T11:00:00.002813+00:00
+              - term [ref=f13e598]: SIGNATURE SHA-256
+              - definition [ref=f13e599]: 9efefb71a3316a70c83067bbe2ce590b20e745977d290e71e217fce8038f5e7a
+              - term [ref=f13e600]: RATIONALE
+              - definition [ref=f13e601]: Confirmed CRITICAL residency and AI-sharing contradictions; approved remediation redlines for vendor onboarding.
+            - link "Open Signed Dossier & Export PDF" [ref=f13e602] [cursor=pointer]:
+              - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0/dossier
+            - button "Revoke Approval / Request Recheck" [ref=f13e606] [cursor=pointer]

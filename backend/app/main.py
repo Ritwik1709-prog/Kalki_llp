@@ -11,6 +11,7 @@ from .presets import load_fixtures, seed_replay_cache
 from .schemas import Health, Preset, FirmMetrics
 from .services.event_bus import EventBus
 from .agents.orchestrator import Orchestrator
+from .routers.auth import router as auth_router
 from .routers.engagements import router as engagements_router
 
 
@@ -42,7 +43,9 @@ def create_app(settings=None):
     app = FastAPI(title="Kalki LLP API", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=settings.origins,
         allow_origin_regex=settings.allowed_origin_regex, allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Authorization", "Last-Event-ID"], allow_credentials=False)
+        allow_headers=["Content-Type", "Authorization", "Last-Event-ID"],
+        expose_headers=["Content-Disposition"], allow_credentials=False)
+    app.include_router(auth_router)
     app.include_router(engagements_router)
 
     async def credits_reserved(conn):

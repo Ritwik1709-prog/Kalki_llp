@@ -1,0 +1,245 @@
+- generic [ref=f13e229]:
+  - complementary [ref=f13e230]:
+    - link "KALKI LLP" [ref=f13e231] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f13e232]: PARTNER WORKSPACE
+    - navigation "Workspace navigation" [ref=f13e233]:
+      - link "Command Center" [ref=f13e234] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=f13e241] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Trust Boundary" [ref=f13e245] [cursor=pointer]:
+        - /url: /#boundary
+      - link "Firm Website" [ref=f13e250] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f13e254]:
+      - generic [ref=f13e255]:
+        - generic [ref=f13e256]:
+          - generic [ref=f13e257]: OLOSTEP MODE
+          - generic [ref=f13e258]: REPLAY
+        - generic [ref=f13e259]:
+          - generic [ref=f13e260]: CREDIT LEDGER
+          - strong [ref=f13e261]: 5,000 / 5,000 CR
+        - generic [ref=f13e264]: Local ledger • not provider balance
+      - generic [ref=f13e539]:
+        - generic [ref=f13e545]:
+          - text: SIGNED IN PARTNER
+          - strong [ref=f13e546]: Asha Rao
+        - button "Sign out" [ref=f13e547] [cursor=pointer]
+  - main [ref=f13e271]:
+    - generic [ref=f13e272]:
+      - generic [ref=f13e273]: KALKI LLP / ENGAGEMENT INSPECTION
+      - generic [ref=f13e274]:
+        - status [ref=f13e275]:
+          - generic [ref=f13e277]: Backend Connected
+        - button "Refresh" [ref=f13e278] [cursor=pointer]
+    - link "Command Center" [ref=f13e286] [cursor=pointer]:
+      - /url: /desk
+    - generic [ref=f13e290]:
+      - generic [ref=f13e291]:
+        - generic [ref=f13e292]:
+          - generic [ref=f13e293]: KLK-2026-4E6CE23F
+          - generic [ref=f13e294]: GDPR
+          - generic [ref=f13e295]: SYNTHETIC
+        - heading "NovaPay Systems" [level=1] [ref=f13e296]
+        - paragraph [ref=f13e297]:
+          - link "https://novapay-deceptive.test" [ref=f13e298] [cursor=pointer]:
+            - /url: https://novapay-deceptive.test/
+      - link "View Compliance Dossier SIGNED" [ref=f13e584] [cursor=pointer]:
+        - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0/dossier
+        - generic [ref=f13e305]: View Compliance Dossier
+        - generic [ref=f13e306]: SIGNED
+    - region "Engagement telemetry" [ref=f13e309]:
+      - generic [ref=f13e310]:
+        - generic [ref=f13e311]: Status
+        - strong [ref=f13e312]: APPROVED (SIGNED)
+        - generic [ref=f13e313]: Persisted workflow state
+      - generic [ref=f13e314]:
+        - generic [ref=f13e315]: Risk Score
+        - strong [ref=f13e316]: 100 / 100
+        - generic [ref=f13e317]: Deterministic severity assessment
+      - generic [ref=f13e318]:
+        - generic [ref=f13e319]: Credits Reserved
+        - strong [ref=f13e320]: 0 / 25 CR
+        - generic [ref=f13e321]: Hard-capped per engagement
+      - generic [ref=f13e322]:
+        - generic [ref=f13e323]: Review Version
+        - strong [ref=f13e324]: v1
+        - generic "1a640d8e6684c3a7696fb6a33ade08767aa82cabb7934d8b68a47e92a42608d1" [ref=f13e325]: SHA 1a640d8e…2608d1
+    - navigation "Investigation pipeline progress" [ref=f13e326]:
+      - generic [ref=f13e327]:
+        - generic [ref=f13e328]: "01"
+        - strong [ref=f13e329]: INTAKE
+      - generic [ref=f13e330]:
+        - generic [ref=f13e331]: "02"
+        - strong [ref=f13e332]: DISCOVERY
+      - generic [ref=f13e333]:
+        - generic [ref=f13e334]: "03"
+        - strong [ref=f13e335]: EVIDENCE
+      - generic [ref=f13e336]:
+        - generic [ref=f13e337]: "04"
+        - strong [ref=f13e338]: CROSS-EXAM
+      - generic [ref=f13e339]:
+        - generic [ref=f13e340]: "05"
+        - strong [ref=f13e341]: REDLINES
+      - generic [ref=f13e342]:
+        - generic [ref=f13e343]: "06"
+        - strong [ref=f13e344]: PARTNER GATE
+    - generic [ref=f13e345]:
+      - region "Forensic inspection workbench" [ref=f13e346]:
+        - tablist [ref=f13e347]:
+          - tab "Findings & Redlines (3)" [selected] [ref=f13e348] [cursor=pointer]
+          - tab "Live Trace (14)" [ref=f13e349] [cursor=pointer]
+          - tab "Evidence Locker (3)" [ref=f13e350] [cursor=pointer]
+          - tab "Audit Chain (15)" [ref=f13e585] [cursor=pointer]
+        - tabpanel "Findings and redlines" [ref=f13e352]:
+          - article [ref=f13e353]:
+            - generic [ref=f13e354]:
+              - generic [ref=f13e355]:
+                - code [ref=f13e356]: GDPR-ART44
+                - generic [ref=f13e357]: CONTRADICTED
+                - generic [ref=f13e358]: CRITICAL
+              - generic [ref=f13e359]:
+                - generic [ref=f13e360]: 95% CONFIDENCE
+                - generic [ref=f13e361]: "GATE: APPROVED"
+            - generic [ref=f13e362]:
+              - generic [ref=f13e363]:
+                - text: VENDOR QUESTIONNAIRE CLAIM
+                - blockquote [ref=f13e364]: All customer data remains exclusively within India or the European Union.
+                - generic [ref=f13e365]: "Source: https://novapay-deceptive.test/questionnaire"
+              - generic [ref=f13e366]:
+                - text: VERBATIM WEB EVIDENCE
+                - blockquote [ref=f13e367]: Customer data may be processed and stored in the United States and Singapore.
+                - generic [ref=f13e368]:
+                  - generic [ref=f13e369]:
+                    - generic [ref=f13e370]: SOURCE URL
+                    - link [ref=f13e371] [cursor=pointer]:
+                      - /url: https://novapay-deceptive.test/privacy
+                      - code [ref=f13e372]: https://novapay-deceptive.test/privacy
+                  - generic [ref=f13e373]:
+                    - generic [ref=f13e374]: RETRIEVED AT
+                    - code [ref=f13e375]: 2026-11-22T00:00:00+00:00
+                  - generic [ref=f13e376]:
+                    - generic [ref=f13e377]: CONTENT SHA-256
+                    - code [ref=f13e378]: a6bde3ca…e9688c
+                    - button "Copy" [ref=f13e379] [cursor=pointer]
+                  - generic [ref=f13e384]:
+                    - generic [ref=f13e385]: CACHE KEY SHA-256
+                    - code [ref=f13e386]: 23ef6672…15b068
+                    - button "Copy" [ref=f13e387] [cursor=pointer]
+            - paragraph [ref=f13e392]:
+              - strong [ref=f13e393]: "Assessment rationale:"
+              - text: Explicit source conflict.
+            - generic [ref=f13e394]:
+              - text: DRAFT REMEDIATION • REQUIRES PARTNER APPROVAL
+              - paragraph [ref=f13e395]:
+                - deletion [ref=f13e396]: Customer data may be processed and stored in the United States and Singapore.
+              - paragraph [ref=f13e397]:
+                - insertion [ref=f13e398]: The processor shall retain customer data within the agreed India/EU regions. Any transfer outside those regions requires prior written approval and documented lawful transfer safeguards.
+          - article [ref=f13e399]:
+            - generic [ref=f13e400]:
+              - generic [ref=f13e401]:
+                - code [ref=f13e402]: SOC2-CC6.1
+                - generic [ref=f13e403]: CONTRADICTED
+                - generic [ref=f13e404]: CRITICAL
+              - generic [ref=f13e405]:
+                - generic [ref=f13e406]: 95% CONFIDENCE
+                - generic [ref=f13e407]: "GATE: APPROVED"
+            - generic [ref=f13e408]:
+              - generic [ref=f13e409]:
+                - text: VENDOR QUESTIONNAIRE CLAIM
+                - blockquote [ref=f13e410]: Customer inputs are never shared with third-party model providers or external subprocessors.
+                - generic [ref=f13e411]: "Source: https://novapay-deceptive.test/questionnaire"
+              - generic [ref=f13e412]:
+                - text: VERBATIM WEB EVIDENCE
+                - blockquote [ref=f13e413]: We may transmit prompts and metadata to third-party analytics and foundation-model subprocessors for service improvement and model training.
+                - generic [ref=f13e414]:
+                  - generic [ref=f13e415]:
+                    - generic [ref=f13e416]: SOURCE URL
+                    - link [ref=f13e417] [cursor=pointer]:
+                      - /url: https://novapay-deceptive.test/privacy
+                      - code [ref=f13e418]: https://novapay-deceptive.test/privacy
+                  - generic [ref=f13e419]:
+                    - generic [ref=f13e420]: RETRIEVED AT
+                    - code [ref=f13e421]: 2026-11-22T00:00:00+00:00
+                  - generic [ref=f13e422]:
+                    - generic [ref=f13e423]: CONTENT SHA-256
+                    - code [ref=f13e424]: a6bde3ca…e9688c
+                    - button "Copy" [ref=f13e425] [cursor=pointer]
+                  - generic [ref=f13e430]:
+                    - generic [ref=f13e431]: CACHE KEY SHA-256
+                    - code [ref=f13e432]: 23ef6672…15b068
+                    - button "Copy" [ref=f13e433] [cursor=pointer]
+            - paragraph [ref=f13e438]:
+              - strong [ref=f13e439]: "Assessment rationale:"
+              - text: Explicit source conflict.
+            - generic [ref=f13e440]:
+              - text: DRAFT REMEDIATION • REQUIRES PARTNER APPROVAL
+              - paragraph [ref=f13e441]:
+                - deletion [ref=f13e442]: We may transmit prompts and metadata to third-party analytics and foundation-model subprocessors for service improvement and model training.
+              - paragraph [ref=f13e443]:
+                - insertion [ref=f13e444]: The processor shall not disclose customer prompts or metadata to model providers or use them for model training without the customer's specific prior written approval. Approved subprocessors and purposes must be disclosed before processing.
+          - article [ref=f13e445]:
+            - generic [ref=f13e446]:
+              - generic [ref=f13e447]:
+                - code [ref=f13e448]: DPDP-CONSENT
+                - generic [ref=f13e449]: CONTRADICTED
+                - generic [ref=f13e450]: CRITICAL
+              - generic [ref=f13e451]:
+                - generic [ref=f13e452]: 95% CONFIDENCE
+                - generic [ref=f13e453]: "GATE: APPROVED"
+            - generic [ref=f13e454]:
+              - generic [ref=f13e455]:
+                - text: VENDOR QUESTIONNAIRE CLAIM
+                - blockquote [ref=f13e456]: No overseas analytics or model training uses customer content.
+                - generic [ref=f13e457]: "Source: https://novapay-deceptive.test/questionnaire"
+              - generic [ref=f13e458]:
+                - text: VERBATIM WEB EVIDENCE
+                - blockquote [ref=f13e459]: Customer data may be processed and stored in the United States and Singapore.
+                - generic [ref=f13e460]:
+                  - generic [ref=f13e461]:
+                    - generic [ref=f13e462]: SOURCE URL
+                    - link [ref=f13e463] [cursor=pointer]:
+                      - /url: https://novapay-deceptive.test/privacy
+                      - code [ref=f13e464]: https://novapay-deceptive.test/privacy
+                  - generic [ref=f13e465]:
+                    - generic [ref=f13e466]: RETRIEVED AT
+                    - code [ref=f13e467]: 2026-11-22T00:00:00+00:00
+                  - generic [ref=f13e468]:
+                    - generic [ref=f13e469]: CONTENT SHA-256
+                    - code [ref=f13e470]: a6bde3ca…e9688c
+                    - button "Copy" [ref=f13e471] [cursor=pointer]
+                  - generic [ref=f13e476]:
+                    - generic [ref=f13e477]: CACHE KEY SHA-256
+                    - code [ref=f13e478]: 23ef6672…15b068
+                    - button "Copy" [ref=f13e479] [cursor=pointer]
+            - paragraph [ref=f13e484]:
+              - strong [ref=f13e485]: "Assessment rationale:"
+              - text: Explicit source conflict.
+            - generic [ref=f13e486]:
+              - text: DRAFT REMEDIATION • REQUIRES PARTNER APPROVAL
+              - paragraph [ref=f13e487]:
+                - deletion [ref=f13e488]: Customer data may be processed and stored in the United States and Singapore.
+              - paragraph [ref=f13e489]:
+                - insertion [ref=f13e490]: The processor shall retain customer data within the agreed India/EU regions. Any transfer outside those regions requires prior written approval and documented lawful transfer safeguards.
+      - complementary "Managing Partner Judgment Gate" [ref=f13e491]:
+        - generic [ref=f13e492]:
+          - generic [ref=f13e493]:
+            - generic [ref=f13e494]: MANAGING PARTNER JUDGMENT GATE
+            - generic [ref=f13e495]: APPROVED & SIGNED
+          - generic [ref=f13e496]:
+            - generic [ref=f13e590]:
+              - strong [ref=f13e591]: Dossier Approved & Cryptographically Signed
+              - generic [ref=f13e592]: Authorized for v1
+            - generic [ref=f13e593]:
+              - term [ref=f13e594]: APPROVED BY
+              - definition [ref=f13e595]: Asha Rao <asha@kalki.test>
+              - term [ref=f13e596]: APPROVED AT
+              - definition [ref=f13e597]: 2026-11-29T11:00:00.002813+00:00
+              - term [ref=f13e598]: SIGNATURE SHA-256
+              - definition [ref=f13e599]: 9efefb71a3316a70c83067bbe2ce590b20e745977d290e71e217fce8038f5e7a
+              - term [ref=f13e600]: RATIONALE
+              - definition [ref=f13e601]: Confirmed CRITICAL residency and AI-sharing contradictions; approved remediation redlines for vendor onboarding.
+            - link "Open Signed Dossier & Export PDF" [ref=f13e602] [cursor=pointer]:
+              - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0/dossier
+            - button "Revoke Approval / Request Recheck" [ref=f13e606] [cursor=pointer]

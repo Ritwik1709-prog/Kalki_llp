@@ -16,7 +16,14 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.8-flash"
     llm_fast_model: str = "gemini-3.5-flash-lite"
     llm_mode: Literal["auto", "mock", "live"] = "auto"
+    partner_passcode: SecretStr = SecretStr("")
+    partner_token_secret: SecretStr = SecretStr("")
+    partner_token_ttl_seconds: int = 3600
 
     @property
     def origins(self):
         return [x.strip().rstrip("/") for x in self.allowed_origins.split(",") if x.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.render or self.app_env == "production"

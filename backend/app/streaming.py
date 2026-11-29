@@ -33,10 +33,10 @@ def sse_response(events):
         "Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"})
 
 
-def pdf_response(lines):
+def pdf_response(lines, filename: str = "kalki-dossier.pdf"):
     """Internal renderer; callers must authorize exact-version Partner approval."""
     buffer = BytesIO()
-    document = canvas.Canvas(buffer)
+    document = canvas.Canvas(buffer, pageCompression=0)
     document.setTitle("Kalki LLP — Confidential Audit Dossier")
     document.setAuthor("Kalki LLP")
 
@@ -68,4 +68,7 @@ def pdf_response(lines):
         finally:
             buffer.close()
     return StreamingResponse(chunks(), media_type="application/pdf", headers={
-        "Content-Disposition": 'attachment; filename="kalki-dossier.pdf"'})
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    })

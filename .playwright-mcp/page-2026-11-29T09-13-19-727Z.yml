@@ -1,0 +1,106 @@
+- generic [ref=e2]:
+  - generic [ref=e4]:
+    - complementary [ref=e5]:
+      - link "KALKI LLP" [ref=e6] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e7]: PARTNER WORKSPACE
+      - navigation "Workspace navigation" [ref=e8]:
+        - link "Command Center" [ref=e9] [cursor=pointer]:
+          - /url: /desk
+        - link "Commission Audit" [ref=e16] [cursor=pointer]:
+          - /url: /desk/new
+        - link "Trust Boundary" [ref=e20] [cursor=pointer]:
+          - /url: /#boundary
+        - link "Firm Website" [ref=e25] [cursor=pointer]:
+          - /url: /
+      - generic [ref=e29]:
+        - generic [ref=e30]:
+          - generic [ref=e31]:
+            - generic [ref=e32]: OLOSTEP MODE
+            - generic [ref=e33]: REPLAY
+          - generic [ref=e34]:
+            - generic [ref=e35]: CREDIT LEDGER
+            - strong [ref=e36]: 5,000 / 5,000 CR
+          - generic [ref=e39]: Local ledger • not provider balance
+        - button "Partner Sign In" [ref=e41] [cursor=pointer]
+    - main [ref=e46]:
+      - generic [ref=e47]:
+        - generic [ref=e48]: KALKI LLP / COMMAND CENTER
+        - generic [ref=e49]:
+          - status [ref=e50]:
+            - generic [ref=e52]: Backend Connected
+          - button "Refresh" [ref=e53] [cursor=pointer]
+      - generic [ref=e60]:
+        - generic [ref=e61]:
+          - generic [ref=e62]: THE HUMAN AUTHORITY LAYER
+          - heading "Partner Command Center" [level=1] [ref=e63]
+          - paragraph [ref=e64]: Live vendor audits, budget telemetry, and Managing Partner review queue.
+        - link "Commission Audit" [ref=e65] [cursor=pointer]:
+          - /url: /desk/new
+      - region "Firm telemetry" [ref=e68]:
+        - generic [ref=e69]:
+          - generic [ref=e70]: Total Engagements
+          - strong [ref=e71]: "0"
+          - generic [ref=e72]: Persisted vendor audits
+        - generic [ref=e73]:
+          - generic [ref=e74]: Awaiting Partner Review
+          - strong [ref=e75]: "0"
+          - generic [ref=e76]: Paused at human authority gate
+        - generic [ref=e77]:
+          - generic [ref=e78]: Cited Findings
+          - strong [ref=e79]: "0"
+          - generic [ref=e80]: Verbatim evidence records
+        - generic [ref=e81]:
+          - generic [ref=e82]: Local Credits Reserved
+          - strong [ref=e83]: 0 / 5,000
+          - generic [ref=e84]: 25-credit hard cap per engagement
+      - region "Live engagement queue" [ref=e85]:
+        - generic [ref=e86]:
+          - textbox "Search engagements by code or vendor" [ref=e91]:
+            - /placeholder: Search by KLK code or vendor name...
+          - group "Filter by status" [ref=e92]:
+            - button "All 0" [pressed] [ref=e93] [cursor=pointer]:
+              - generic [ref=e94]: All
+              - generic [ref=e95]: "0"
+            - button "Needs Review 0" [ref=e96] [cursor=pointer]:
+              - generic [ref=e97]: Needs Review
+              - generic [ref=e98]: "0"
+            - button "In Progress 0" [ref=e99] [cursor=pointer]:
+              - generic [ref=e100]: In Progress
+              - generic [ref=e101]: "0"
+            - button "Approved 0" [ref=e102] [cursor=pointer]:
+              - generic [ref=e103]: Approved
+              - generic [ref=e104]: "0"
+            - button "Other 0" [ref=e105] [cursor=pointer]:
+              - generic [ref=e106]: Other
+              - generic [ref=e107]: "0"
+        - generic [ref=e108]:
+          - generic [ref=e109]: NO ENGAGEMENTS RECORDED
+          - heading "Ready for your first vendor due-diligence audit." [level=3] [ref=e110]
+          - paragraph [ref=e111]: Launch a zero-credit synthetic replay preset to test the pipeline immediately, or commission a custom vendor audit.
+          - generic [ref=e112]:
+            - link "Commission First Audit" [ref=e113] [cursor=pointer]:
+              - /url: /desk/new
+            - button "Quick-Launch Replay Demo" [ref=e118] [cursor=pointer]
+  - dialog "Managing Partner Sign-In" [ref=e123]:
+    - generic [ref=e124]:
+      - generic [ref=e125]: KALKI LLP / HUMAN AUTHORITY LAYER
+      - button "Close Partner sign-in" [ref=e126] [cursor=pointer]
+    - heading "Managing Partner Sign-In" [level=2] [ref=e130]
+    - paragraph [ref=e131]: Authenticate to record binding Partner review decisions and export signed compliance dossiers.
+    - generic [ref=e132]:
+      - generic [ref=e133]:
+        - generic [ref=e134]: MANAGING PARTNER NAME
+        - textbox "MANAGING PARTNER NAME" [active] [ref=e135]:
+          - /placeholder: e.g. Asha Rao
+      - generic [ref=e136]:
+        - generic [ref=e137]: PARTNER EMAIL
+        - textbox "PARTNER EMAIL" [ref=e138]:
+          - /placeholder: partner@firm.com
+      - generic [ref=e139]:
+        - generic [ref=e140]: PARTNER PASSCODE
+        - textbox "PARTNER PASSCODE" [ref=e141]:
+          - /placeholder: Enter Partner passcode
+      - generic [ref=e142]:
+        - button "Cancel" [ref=e143] [cursor=pointer]
+        - button "Sign In as Partner" [ref=e144] [cursor=pointer]

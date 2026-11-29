@@ -1,13 +1,50 @@
+import { type MouseEvent } from "react";
+
 const metrics = [
-  ["14 Days → 45s", "End-to-End Vendor Audit Turnaround"],
-  ["$5,000+ → $0.08", "Unit Economics per Client Engagement"],
-  ["100% Verbatim", "Zero-Hallucination Substring Citation Gate"],
-  ["≤ 18 Credits", "Hard-Capped Live Web Intelligence (Olostep)"],
+  {
+    figure: "Weeks → Minutes",
+    title: "Rapid First-Pass Review",
+    detail: "Reads public vendor policies in minutes instead of waiting weeks on email back-and-forth.",
+  },
+  {
+    figure: "Word-for-Word",
+    title: "Exact Quote Verification",
+    detail: "Every finding cites the exact passage from the vendor's published page — never paraphrased guesses.",
+  },
+  {
+    figure: "Zero Assumptions",
+    title: "Openly Marked Gaps",
+    detail: "When public documentation is silent or missing, the report flags it as unresolved.",
+  },
+  {
+    figure: "Human Final Say",
+    title: "Mandatory Partner Gate",
+    detail: "Serious contradictions stop automatically until an accountable human Partner signs off.",
+  },
 ];
 
 export default function EconomicsStrip() {
-  return <section className="institutional-economics" aria-label="Institutional economics targets">
-    <div className="wrap"><div className="economics-grid">{metrics.map(([value, label]) => <div key={value}><strong>{value}</strong><p>{label}</p></div>)}</div>
-    <p className="micro economics-disclaimer">DESIGN TARGETS, NOT MEASURED OUTCOMES • PARTNER REVIEW TIME EXCLUDED. ≤18 credits is the operating target; 25 is the enforced engagement cap. Exact substring validation protects quotations, not every model conclusion.</p></div>
-  </section>;
+  function handleMove(event: MouseEvent<HTMLDivElement>) {
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }
+
+  return (
+    <section className="institutional-economics assurance-strip" aria-label="Key practice advantages">
+      <div className="wrap">
+        <div className="economics-grid assurance-grid">
+          {metrics.map((item, idx) => (
+            <div key={item.figure} className="assurance-cell" onMouseMove={handleMove}>
+              <span className="cell-index">0{idx + 1}</span>
+              <strong>{item.figure}</strong>
+              <h3>{item.title}</h3>
+              <p>{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

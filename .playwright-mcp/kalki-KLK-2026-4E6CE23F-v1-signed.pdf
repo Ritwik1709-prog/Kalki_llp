@@ -1,0 +1,170 @@
+%PDF-1.3
+%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 9 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/Contents 10 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author (Kalki LLP) /CreationDate (D:20261129163154+05'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20261129163154+05'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+  /Subject (unspecified) /Title (Kalki LLP \204 Confidential Audit Dossier) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Length 4232
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 40 810 Tm (KALKI LLP \177 CONFIDENTIAL AUDIT DOSSIER) Tj T* ET
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 40 25 Tm (KALKI LLP \177 CONFIDENTIAL AUDIT DOSSIER) Tj T* ET
+BT 1 0 0 1 529.648 25 Tm (Page 1) Tj T* ET
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 40 780 Tm (ENGAGEMENT CODE: KLK-2026-4E6CE23F) Tj T* ET
+BT 1 0 0 1 40 764 Tm (VENDOR NAME: NovaPay Systems) Tj T* ET
+BT 1 0 0 1 40 748 Tm (TARGET URL: https://novapay-deceptive.test) Tj T* ET
+BT 1 0 0 1 40 732 Tm (FRAMEWORK: GDPR) Tj T* ET
+BT 1 0 0 1 40 716 Tm (STATUS: APPROVED / SIGNED) Tj T* ET
+BT 1 0 0 1 40 700 Tm (REVIEWED VERSION: v1) Tj T* ET
+BT 1 0 0 1 40 684 Tm (RISK SCORE: 100/100) Tj T* ET
+BT 1 0 0 1 40 668 Tm  T* ET
+BT 1 0 0 1 40 652 Tm (=== FINDINGS & VERBATIM CITATIONS ===) Tj T* ET
+BT 1 0 0 1 40 636 Tm ([1] CONTROL: GDPR-ART44 | STATUS: CONTRADICTED | SEVERITY: CRITICAL) Tj T* ET
+BT 1 0 0 1 40 620 Tm (CLAIM: All customer data remains exclusively within India or the European Union.) Tj T* ET
+BT 1 0 0 1 40 604 Tm (VERBATIM QUOTE: Customer data may be processed and stored in the United States and Singapo) Tj T* ET
+BT 1 0 0 1 40 588 Tm (re.) Tj T* ET
+BT 1 0 0 1 40 572 Tm (SOURCE URL: https://novapay-deceptive.test/privacy) Tj T* ET
+BT 1 0 0 1 40 556 Tm (RETRIEVED AT: 2026-11-22T00:00:00+00:00 | CONTENT SHA-256: a6bde3ca9440a6404b9f7379b7546de) Tj T* ET
+BT 1 0 0 1 40 540 Tm (483d253e2df4747169614f49288e9688c) Tj T* ET
+BT 1 0 0 1 40 524 Tm (REDLINE ORIGINAL: Customer data may be processed and stored in the United States and Singa) Tj T* ET
+BT 1 0 0 1 40 508 Tm (pore.) Tj T* ET
+BT 1 0 0 1 40 492 Tm (REDLINE PROPOSED: The processor shall retain customer data within the agreed India/EU regi) Tj T* ET
+BT 1 0 0 1 40 476 Tm (ons. Any transfer outside those regions requires prior written approval and documented law) Tj T* ET
+BT 1 0 0 1 40 460 Tm (ful transfer safeguards.) Tj T* ET
+BT 1 0 0 1 40 444 Tm  T* ET
+BT 1 0 0 1 40 428 Tm ([2] CONTROL: SOC2-CC6.1 | STATUS: CONTRADICTED | SEVERITY: CRITICAL) Tj T* ET
+BT 1 0 0 1 40 412 Tm (CLAIM: Customer inputs are never shared with third-party model providers or external subpr) Tj T* ET
+BT 1 0 0 1 40 396 Tm (ocessors.) Tj T* ET
+BT 1 0 0 1 40 380 Tm (VERBATIM QUOTE: We may transmit prompts and metadata to third-party analytics and foundati) Tj T* ET
+BT 1 0 0 1 40 364 Tm (on-model subprocessors for service improvement and model training.) Tj T* ET
+BT 1 0 0 1 40 348 Tm (SOURCE URL: https://novapay-deceptive.test/privacy) Tj T* ET
+BT 1 0 0 1 40 332 Tm (RETRIEVED AT: 2026-11-22T00:00:00+00:00 | CONTENT SHA-256: a6bde3ca9440a6404b9f7379b7546de) Tj T* ET
+BT 1 0 0 1 40 316 Tm (483d253e2df4747169614f49288e9688c) Tj T* ET
+BT 1 0 0 1 40 300 Tm (REDLINE ORIGINAL: We may transmit prompts and metadata to third-party analytics and founda) Tj T* ET
+BT 1 0 0 1 40 284 Tm (tion-model subprocessors for service improvement and model training.) Tj T* ET
+BT 1 0 0 1 40 268 Tm (REDLINE PROPOSED: The processor shall not disclose customer prompts or metadata to model p) Tj T* ET
+BT 1 0 0 1 40 252 Tm (roviders or use them for model training without the customer's specific prior written appr) Tj T* ET
+BT 1 0 0 1 40 236 Tm (oval. Approved subprocessors and purposes must be disclosed before processing.) Tj T* ET
+BT 1 0 0 1 40 220 Tm  T* ET
+BT 1 0 0 1 40 204 Tm ([3] CONTROL: DPDP-CONSENT | STATUS: CONTRADICTED | SEVERITY: CRITICAL) Tj T* ET
+BT 1 0 0 1 40 188 Tm (CLAIM: No overseas analytics or model training uses customer content.) Tj T* ET
+BT 1 0 0 1 40 172 Tm (VERBATIM QUOTE: Customer data may be processed and stored in the United States and Singapo) Tj T* ET
+BT 1 0 0 1 40 156 Tm (re.) Tj T* ET
+BT 1 0 0 1 40 140 Tm (SOURCE URL: https://novapay-deceptive.test/privacy) Tj T* ET
+BT 1 0 0 1 40 124 Tm (RETRIEVED AT: 2026-11-22T00:00:00+00:00 | CONTENT SHA-256: a6bde3ca9440a6404b9f7379b7546de) Tj T* ET
+BT 1 0 0 1 40 108 Tm (483d253e2df4747169614f49288e9688c) Tj T* ET
+BT 1 0 0 1 40 92 Tm (REDLINE ORIGINAL: Customer data may be processed and stored in the United States and Singa) Tj T* ET
+BT 1 0 0 1 40 76 Tm (pore.) Tj T* ET
+BT 1 0 0 1 40 60 Tm (REDLINE PROPOSED: The processor shall retain customer data within the agreed India/EU regi) Tj T* ET
+ 
+endstream
+endobj
+10 0 obj
+<<
+/Length 1462
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 40 810 Tm (KALKI LLP \177 CONFIDENTIAL AUDIT DOSSIER) Tj T* ET
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 40 25 Tm (KALKI LLP \177 CONFIDENTIAL AUDIT DOSSIER) Tj T* ET
+BT 1 0 0 1 529.648 25 Tm (Page 2) Tj T* ET
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 40 780 Tm (ons. Any transfer outside those regions requires prior written approval and documented law) Tj T* ET
+BT 1 0 0 1 40 764 Tm (ful transfer safeguards.) Tj T* ET
+BT 1 0 0 1 40 748 Tm  T* ET
+BT 1 0 0 1 40 732 Tm (=== UNRESOLVED EVIDENCE GAPS ===) Tj T* ET
+BT 1 0 0 1 40 716 Tm (None.) Tj T* ET
+BT 1 0 0 1 40 700 Tm  T* ET
+BT 1 0 0 1 40 684 Tm (=== CRYPTOGRAPHIC PARTNER SIGN-OFF ===) Tj T* ET
+BT 1 0 0 1 40 668 Tm (MANAGING PARTNER: Asha Rao <asha@kalki.test>) Tj T* ET
+BT 1 0 0 1 40 652 Tm (DECIDED AT: 2026-11-29T11:00:00.002813+00:00) Tj T* ET
+BT 1 0 0 1 40 636 Tm (RATIONALE: Confirmed CRITICAL residency and AI-sharing contradictions; approved remediatio) Tj T* ET
+BT 1 0 0 1 40 620 Tm (n redlines for vendor onboarding.) Tj T* ET
+BT 1 0 0 1 40 604 Tm (REVIEWED VERSION: v1) Tj T* ET
+BT 1 0 0 1 40 588 Tm (EVIDENCE VERSION SHA-256: 1a640d8e6684c3a7696fb6a33ade08767aa82cabb7934d8b68a47e92a42608d1) Tj T* ET
+BT 1 0 0 1 40 572 Tm (AUDIT HEAD SHA-256: 0fd05d25ebcfd9070f86cd2913769770920b05076dfb5ccead477c0a1575699b) Tj T* ET
+BT 1 0 0 1 40 556 Tm (SIGNATURE SHA-256: 9efefb71a3316a70c83067bbe2ce590b20e745977d290e71e217fce8038f5e7a) Tj T* ET
+ 
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000073 00000 n 
+0000000114 00000 n 
+0000000221 00000 n 
+0000000333 00000 n 
+0000000536 00000 n 
+0000000740 00000 n 
+0000000808 00000 n 
+0000001137 00000 n 
+0000001202 00000 n 
+0000005485 00000 n 
+trailer
+<<
+/ID 
+[<8ed6563da27c75bba6961f7ce98602d4><8ed6563da27c75bba6961f7ce98602d4>]
+% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
+startxref
+6999
+%%EOF

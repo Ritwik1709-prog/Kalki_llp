@@ -1,17 +1,25 @@
 import asyncio
 from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
 from typing import Literal
-from fastapi import APIRouter, Request, HTTPException, Query, Header
+from fastapi import APIRouter, Depends, Request, HTTPException, Query, Header
 from pydantic import Field, model_validator, field_validator
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from ..schemas import StrictModel, Framework, Claim
-from ..models import engagements, agent_steps, evidence_items, findings, approval_gates, audit_logs, identifier
+from ..models import engagements, agent_steps, evidence_items, findings, approval_gates, audit_logs, identifier, utcnow
 from ..presets import load_fixtures
+from ..services.auth import PartnerIdentity, require_partner
+from ..services.dossier import build_dossier_lines, compute_evidence_version
 from ..services.olostep_gateway import url_host, UnsafeURL
-from ..streaming import sse_response
-from .responses import CreatedEngagement,QueueResponse,DetailResponse
+from ..streaming import pdf_response, sse_response
+from .responses import CreatedEngagement, QueueResponse, DetailResponse, DecisionResponse
 
 router = APIRouter(prefix="/api/engagements", tags=["engagements"])
+
+_DECISION_ELIGIBLE_STATUSES = {"AWAITING_PARTNER_REVIEW", "PENDING_PARTNER_REVIEW", "DELIVERED", "APPROVED"}
+
 
 class CreateEngagement(StrictModel):
     preset_id: str | None = None
@@ -41,12 +49,37 @@ class CreateEngagement(StrictModel):
                 raise ValueError("Claims must be nonempty and bounded")
         return self
 
+
+class PartnerDecisionRequest(StrictModel):
+    decision: Literal["APPROVED", "REJECTED", "RECHECK"]
+    rationale: str = Field(min_length=5, max_length=4000)
+    reviewed_version: int = Field(ge=1)
+    evidence_version: str = Field(pattern=r"^[0-9a-f]{64}$")
+    partner_notes: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("rationale")
+    @classmethod
+    def validate_rationale(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not 5 <= len(cleaned) <= 4000:
+            raise ValueError("Rationale must be between 5 and 4000 characters")
+        return cleaned
+
+
 async def engagement(request,eid):
     async with request.app.state.engine.connect() as conn:
         row = (await conn.execute(select(engagements).where(engagements.c.id==eid))).mappings().first()
     if row is None:
         raise HTTPException(404,"Engagement not found")
     return dict(row)
+
+
+async def _load_evidence_context(conn, eid: str) -> tuple[list[dict], list[dict], list[dict]]:
+    finding_rows = [dict(r) for r in (await conn.execute(select(findings).where(findings.c.engagement_id==eid))).mappings()]
+    evidence_rows = [dict(r) for r in (await conn.execute(select(evidence_items).where(evidence_items.c.engagement_id==eid).order_by(evidence_items.c.created_at, evidence_items.c.id))).mappings()]
+    gate_rows = [dict(r) for r in (await conn.execute(select(approval_gates).where(approval_gates.c.engagement_id==eid))).mappings()]
+    return finding_rows, evidence_rows, gate_rows
+
 
 @router.post("",status_code=202,response_model=CreatedEngagement)
 async def create(body: CreateEngagement, request: Request):
@@ -84,6 +117,7 @@ async def create(body: CreateEngagement, request: Request):
     task.add_done_callback(completed)
     return {"id":eid,"code":row["code"],"status":"DRAFT","stream_url":f"/api/engagements/{eid}/stream"}
 
+
 @router.get("",response_model=QueueResponse)
 async def listing(request:Request, limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0)):
     async with request.app.state.engine.connect() as conn:
@@ -93,6 +127,7 @@ async def listing(request:Request, limit:int=Query(20,ge=1,le=100),offset:int=Qu
             engagements.c.duration_ms,engagements.c.created_at).order_by(engagements.c.created_at.desc(),engagements.c.id).limit(limit).offset(offset))).mappings().all()
         statuses = (await conn.execute(select(engagements.c.status,func.count()).group_by(engagements.c.status))).all()
     return {"items":[dict(row) for row in rows],"total":count,"limit":limit,"offset":offset,"summary":dict(statuses)}
+
 
 @router.get("/{eid}/stream")
 async def stream(eid:str,request:Request,last_event_id:str|None=Header(default=None)):
@@ -104,6 +139,7 @@ async def stream(eid:str,request:Request,last_event_id:str|None=Header(default=N
     except ValueError:
         raise HTTPException(422,"Invalid Last-Event-ID") from None
     return sse_response(request.app.state.event_bus.stream(eid,after))
+
 
 @router.get("/{eid}",response_model=DetailResponse)
 async def detail(eid:str,request:Request):
@@ -119,4 +155,219 @@ async def detail(eid:str,request:Request):
                 query = query.order_by(table.c.created_at,table.c.id)
             result[key] = [dict(r) for r in (await conn.execute(query)).mappings()]
     result["approval_gate"] = next((g for g in result["approval_gates"] if g["status"]=="PENDING"),None)
+    unresolved = (row.get("data") or {}).get("unresolved") or []
+    result["current_evidence_version"] = compute_evidence_version(result["findings"], result["evidence"], unresolved)
     return result
+
+
+@router.post("/{eid}/decision", response_model=DecisionResponse)
+async def decide(
+    eid: str,
+    body: PartnerDecisionRequest,
+    request: Request,
+    partner: PartnerIdentity = Depends(require_partner),
+):
+    reviewer_label = f"{partner.name} <{partner.email}>"
+    notes_clean = body.partner_notes.strip() if body.partner_notes and body.partner_notes.strip() else None
+
+    async with request.app.state.engine.begin() as conn:
+        row_mapping = (await conn.execute(select(engagements).where(engagements.c.id==eid))).mappings().first()
+        if row_mapping is None:
+            raise HTTPException(404, "Engagement not found")
+        row = dict(row_mapping)
+
+        if row["status"] not in _DECISION_ELIGIBLE_STATUSES:
+            raise HTTPException(409, "Engagement is not in a reviewable state")
+        if row["status"] == "APPROVED" and body.decision == "APPROVED":
+            raise HTTPException(409, "Engagement is already approved; submit RECHECK or REJECTED to reopen")
+
+        finding_rows, evidence_rows, gate_rows = await _load_evidence_context(conn, eid)
+        data = dict(row.get("data") or {})
+        unresolved = data.get("unresolved") or []
+        live_evidence_version = compute_evidence_version(finding_rows, evidence_rows, unresolved)
+
+        if body.reviewed_version != row["version"] or not hmac.compare_digest(body.evidence_version, live_evidence_version):
+            raise HTTPException(409, "Stale review version or modified evidence; refresh before deciding")
+
+        decided_at = utcnow()
+        gate_values = {
+            "status": body.decision,
+            "reviewer": reviewer_label,
+            "reviewed_version": row["version"],
+            "reviewed_at": decided_at,
+            "rationale": body.rationale,
+            "partner_notes": notes_clean,
+            "decided_by": reviewer_label,
+            "decided_at": decided_at,
+            "evidence_version": live_evidence_version,
+        }
+
+        pending_gate = next((g for g in reversed(gate_rows) if g["status"] == "PENDING"), None)
+        if pending_gate is not None:
+            await conn.execute(
+                update(approval_gates)
+                .where(approval_gates.c.id == pending_gate["id"])
+                .values(**gate_values)
+            )
+            gate_record = {**pending_gate, **gate_values}
+        else:
+            gate_id = identifier()
+            gate_record = {"id": gate_id, "engagement_id": eid, **gate_values}
+            await conn.execute(approval_gates.insert().values(**gate_record))
+
+        await conn.execute(
+            update(findings)
+            .where(findings.c.engagement_id == eid)
+            .values(partner_status=body.decision)
+        )
+
+        new_version = row["version"]
+        signature_sha256: str | None = None
+        if body.decision == "APPROVED":
+            new_status = "APPROVED"
+            sig_payload = {
+                "engagement_id": eid,
+                "version": row["version"],
+                "evidence_version": live_evidence_version,
+                "reviewer": reviewer_label,
+                "decided_at": decided_at,
+                "rationale": body.rationale,
+            }
+            signature_sha256 = hashlib.sha256(
+                json.dumps(sig_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
+            data.update(
+                {
+                    "signed": True,
+                    "release_authorized": True,
+                    "delivery_kind": "signed_dossier",
+                    "signature_sha256": signature_sha256,
+                    "approved_version": row["version"],
+                    "approved_evidence_version": live_evidence_version,
+                    "approved_by": reviewer_label,
+                    "approved_at": decided_at,
+                }
+            )
+        elif body.decision == "REJECTED":
+            new_status = "REJECTED"
+            data.update(
+                {
+                    "signed": False,
+                    "release_authorized": False,
+                    "delivery_kind": "rejected_analysis",
+                    "signature_sha256": None,
+                    "approved_version": None,
+                    "approved_evidence_version": None,
+                }
+            )
+        else:
+            new_version = row["version"] + 1
+            new_status = "RECHECK"
+            data.update(
+                {
+                    "signed": False,
+                    "release_authorized": False,
+                    "delivery_kind": "recheck_requested",
+                    "signature_sha256": None,
+                    "approved_version": None,
+                    "approved_evidence_version": None,
+                }
+            )
+
+        audit_event = {
+            "type": "partner_decision",
+            "engagement_id": eid,
+            "decision": body.decision,
+            "reviewer": reviewer_label,
+            "reviewed_version": row["version"],
+            "evidence_version": live_evidence_version,
+            "rationale": body.rationale,
+            "decided_at": decided_at,
+            "signature_sha256": signature_sha256,
+        }
+        prev_hash = row["audit_head"] or ("0" * 64)
+        entry_hash = hashlib.sha256(
+            (prev_hash + json.dumps(audit_event, sort_keys=True, separators=(",", ":"))).encode("utf-8")
+        ).hexdigest()
+
+        await conn.execute(
+            audit_logs.insert().values(
+                id=identifier(),
+                engagement_id=eid,
+                created_at=decided_at,
+                actor=reviewer_label,
+                action="partner_decision",
+                event=audit_event,
+                payload_json=audit_event,
+                prev_hash=prev_hash,
+                entry_hash=entry_hash,
+            )
+        )
+        await conn.execute(
+            update(engagements)
+            .where(engagements.c.id == eid)
+            .values(
+                status=new_status,
+                version=new_version,
+                data=data,
+                audit_head=entry_hash,
+                updated_at=decided_at,
+            )
+        )
+
+    return DecisionResponse(
+        engagement_id=eid,
+        status=new_status,
+        version=new_version,
+        signed=bool(data.get("signed")),
+        release_authorized=bool(data.get("release_authorized")),
+        signature_sha256=signature_sha256,
+        gate=gate_record,
+        audit_head=entry_hash,
+    )
+
+
+@router.get("/{eid}/dossier.pdf")
+async def export_dossier(
+    eid: str,
+    request: Request,
+    _partner: PartnerIdentity = Depends(require_partner),
+):
+    async with request.app.state.engine.connect() as conn:
+        row_mapping = (await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().first()
+        if row_mapping is None:
+            raise HTTPException(404, "Engagement not found")
+        row = dict(row_mapping)
+        finding_rows, evidence_rows, gate_rows = await _load_evidence_context(conn, eid)
+
+    data = row.get("data") or {}
+    unresolved = data.get("unresolved") or []
+    live_evidence_version = compute_evidence_version(finding_rows, evidence_rows, unresolved)
+
+    approved_gates = [
+        g for g in gate_rows
+        if g.get("status") == "APPROVED" and g.get("reviewed_version") == row["version"]
+    ]
+    approved_gates.sort(key=lambda g: g.get("decided_at") or "")
+    gate = approved_gates[-1] if approved_gates else None
+
+    if (
+        row["status"] != "APPROVED"
+        or data.get("signed") is not True
+        or data.get("release_authorized") is not True
+        or gate is None
+        or not gate.get("decided_by")
+        or not gate.get("decided_at")
+        or gate.get("reviewed_version") != row["version"]
+        or data.get("approved_version") != row["version"]
+        or not hmac.compare_digest(gate.get("evidence_version") or "", live_evidence_version)
+        or not hmac.compare_digest(data.get("approved_evidence_version") or "", live_evidence_version)
+    ):
+        raise HTTPException(
+            403,
+            "Signed dossier release requires authenticated exact-version Partner approval",
+        )
+
+    code = (row.get("code") or eid).replace('"', "")
+    lines = build_dossier_lines(row, finding_rows, evidence_rows, gate, unresolved)
+    return pdf_response(lines, filename=f"kalki-{code}-v{row['version']}-signed.pdf")

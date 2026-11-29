@@ -1,0 +1,102 @@
+- generic [ref=f1e131]:
+  - complementary [ref=f1e132]:
+    - link "KALKI LLP" [ref=f1e133] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f1e134]: PARTNER WORKSPACE
+    - navigation "Workspace navigation" [ref=f1e135]:
+      - link "Command Center" [ref=f1e136] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=f1e143] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Trust Boundary" [ref=f1e147] [cursor=pointer]:
+        - /url: /#boundary
+      - link "Firm Website" [ref=f1e152] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f1e156]:
+      - generic [ref=f1e157]:
+        - generic [ref=f1e158]:
+          - generic [ref=f1e159]: OLOSTEP MODE
+          - generic [ref=f1e160]: REPLAY
+        - generic [ref=f1e161]:
+          - generic [ref=f1e162]: CREDIT LEDGER
+          - strong [ref=f1e163]: 5,000 / 5,000 CR
+        - generic [ref=f1e166]: Local ledger • not provider balance
+      - generic [ref=f1e168]:
+        - generic [ref=f1e174]:
+          - text: SIGNED IN PARTNER
+          - strong [ref=f1e175]: Asha Rao
+        - button "Sign out" [ref=f1e176] [cursor=pointer]
+  - main [ref=f1e181]:
+    - generic [ref=f1e182]:
+      - generic [ref=f1e183]: KALKI LLP / COMMISSION AUDIT
+      - generic [ref=f1e184]:
+        - status [ref=f1e185]:
+          - generic [ref=f1e187]: Backend Connected
+        - button "Refresh" [ref=f1e188] [cursor=pointer]
+    - link "Back to Command Center" [ref=f1e196] [cursor=pointer]:
+      - /url: /desk
+    - generic [ref=f1e201]:
+      - generic [ref=f1e202]: AUDIT INTAKE & COMMISSIONING
+      - heading "Commission Vendor Audit" [level=1] [ref=f1e203]
+      - paragraph [ref=f1e204]: Launch a zero-credit synthetic replay preset or configure a custom vendor due-diligence engagement.
+    - tablist "Commissioning mode" [ref=f1e205]:
+      - tab "Replay Presets 0 Credits • Instant Replay" [selected] [ref=f1e206] [cursor=pointer]:
+        - generic [ref=f1e207]: Replay Presets
+        - generic [ref=f1e208]: 0 Credits • Instant Replay
+      - tab "Custom Vendor Audit 1–30 Atomic Claims" [ref=f1e209] [cursor=pointer]:
+        - generic [ref=f1e210]: Custom Vendor Audit
+        - generic [ref=f1e211]: 1–30 Atomic Claims
+    - tabpanel "Replay presets" [ref=f1e212]:
+      - generic [ref=f1e213]:
+        - article [ref=f1e214]:
+          - generic [ref=f1e215]:
+            - generic [ref=f1e216]:
+              - generic [ref=f1e217]: DPDP
+              - generic [ref=f1e218]: SYNTHETIC REPLAY
+            - generic [ref=f1e219]: MEDIUM
+          - heading "Broken Vendor" [level=3] [ref=f1e220]
+          - code [ref=f1e221]: https://broken-vendor-404.test
+          - paragraph [ref=f1e222]: "Synthetic partial evidence: security times out and subprocessors returns 404; missing controls remain UNVERIFIED."
+          - button "ATOMIC CLAIMS (2)" [ref=f1e224] [cursor=pointer]
+          - generic [ref=f1e228]:
+            - generic [ref=f1e229]: "Expected: INVESTIGATING"
+            - button "Run Replay Audit" [ref=f1e230] [cursor=pointer]
+        - article [ref=f1e234]:
+          - generic [ref=f1e235]:
+            - generic [ref=f1e236]:
+              - generic [ref=f1e237]: GDPR
+              - generic [ref=f1e238]: SYNTHETIC REPLAY
+            - generic [ref=f1e239]: CRITICAL
+          - heading "NovaPay Systems" [level=3] [ref=f1e240]
+          - code [ref=f1e241]: https://novapay-deceptive.test
+          - paragraph [ref=f1e242]: Synthetic residency and AI-sharing contradictions require a CRITICAL Partner gate.
+          - button "ATOMIC CLAIMS (3)" [ref=f1e244] [cursor=pointer]
+          - generic [ref=f1e248]:
+            - generic [ref=f1e249]: "Expected: PENDING PARTNER REVIEW"
+            - button "Run Replay Audit" [ref=f1e250] [cursor=pointer]
+        - article [ref=f1e254]:
+          - generic [ref=f1e255]:
+            - generic [ref=f1e256]:
+              - generic [ref=f1e257]: SOC2
+              - generic [ref=f1e258]: SYNTHETIC REPLAY
+            - generic [ref=f1e259]: HIGH
+          - heading "PhantomGrid" [level=3] [ref=f1e260]
+          - code [ref=f1e261]: https://phantomgrid-injection.test
+          - paragraph [ref=f1e262]: Synthetic hostile page. Preserve the original, isolate instructions and leave evidence gaps unresolved.
+          - button "ATOMIC CLAIMS (2)" [ref=f1e264] [cursor=pointer]
+          - generic [ref=f1e268]:
+            - generic [ref=f1e269]: "Expected: PENDING PARTNER REVIEW"
+            - button "Run Replay Audit" [ref=f1e270] [cursor=pointer]
+        - article [ref=f1e274]:
+          - generic [ref=f1e275]:
+            - generic [ref=f1e276]:
+              - generic [ref=f1e277]: SOC2
+              - generic [ref=f1e278]: SYNTHETIC REPLAY
+            - generic [ref=f1e279]: LOW
+          - heading "Veridian Cloud" [level=3] [ref=f1e280]
+          - code [ref=f1e281]: https://veridian-clean.test
+          - paragraph [ref=f1e282]: Synthetic consistent public controls. LOW-risk controls may clear automatically; final release still requires a human Partner.
+          - button "ATOMIC CLAIMS (3)" [ref=f1e284] [cursor=pointer]
+          - generic [ref=f1e288]:
+            - generic [ref=f1e289]: "Expected: INVESTIGATING"
+            - button "Run Replay Audit" [ref=f1e290] [cursor=pointer]

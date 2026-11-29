@@ -1,0 +1,237 @@
+- generic [ref=f11e159]:
+  - complementary [ref=f11e160]:
+    - link "KALKI LLP" [ref=f11e161] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f11e162]: PARTNER WORKSPACE
+    - navigation "Workspace navigation" [ref=f11e163]:
+      - link "Command Center" [ref=f11e164] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=f11e171] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Trust Boundary" [ref=f11e175] [cursor=pointer]:
+        - /url: /#boundary
+      - link "Firm Website" [ref=f11e180] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f11e184]:
+      - generic [ref=f11e185]:
+        - generic [ref=f11e186]:
+          - generic [ref=f11e187]: OLOSTEP MODE
+          - generic [ref=f11e188]: REPLAY
+        - generic [ref=f11e189]:
+          - generic [ref=f11e190]: CREDIT LEDGER
+          - strong [ref=f11e191]: 5,000 / 5,000 CR
+        - generic [ref=f11e194]: Local ledger • not provider balance
+      - button "Partner Sign In" [ref=f11e196] [cursor=pointer]
+  - main [ref=f11e201]:
+    - generic [ref=f11e202]:
+      - generic [ref=f11e203]: KALKI LLP / ENGAGEMENT INSPECTION
+      - generic [ref=f11e204]:
+        - status [ref=f11e205]:
+          - generic [ref=f11e207]: Backend Connected
+        - button "Refresh" [ref=f11e208] [cursor=pointer]
+    - link "Command Center" [ref=f11e216] [cursor=pointer]:
+      - /url: /desk
+    - generic [ref=f11e220]:
+      - generic [ref=f11e221]:
+        - generic [ref=f11e222]:
+          - generic [ref=f11e223]: KLK-2026-4E6CE23F
+          - generic [ref=f11e224]: GDPR
+          - generic [ref=f11e225]: SYNTHETIC
+        - heading "NovaPay Systems" [level=1] [ref=f11e226]
+        - paragraph [ref=f11e227]:
+          - link "https://novapay-deceptive.test" [ref=f11e228] [cursor=pointer]:
+            - /url: https://novapay-deceptive.test/
+      - link "View Compliance Dossier UNSIGNED PREVIEW" [ref=f11e231] [cursor=pointer]:
+        - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0/dossier
+        - generic [ref=f11e235]: View Compliance Dossier
+        - generic [ref=f11e236]: UNSIGNED PREVIEW
+    - region "Engagement telemetry" [ref=f11e239]:
+      - generic [ref=f11e240]:
+        - generic [ref=f11e241]: Status
+        - strong [ref=f11e242]: AWAITING PARTNER REVIEW
+        - generic [ref=f11e243]: Persisted workflow state
+      - generic [ref=f11e244]:
+        - generic [ref=f11e245]: Risk Score
+        - strong [ref=f11e246]: 100 / 100
+        - generic [ref=f11e247]: Deterministic severity assessment
+      - generic [ref=f11e248]:
+        - generic [ref=f11e249]: Credits Reserved
+        - strong [ref=f11e250]: 0 / 25 CR
+        - generic [ref=f11e251]: Hard-capped per engagement
+      - generic [ref=f11e252]:
+        - generic [ref=f11e253]: Review Version
+        - strong [ref=f11e254]: v1
+        - generic "1a640d8e6684c3a7696fb6a33ade08767aa82cabb7934d8b68a47e92a42608d1" [ref=f11e255]: SHA 1a640d8e…2608d1
+    - navigation "Investigation pipeline progress" [ref=f11e256]:
+      - generic [ref=f11e257]:
+        - generic [ref=f11e258]: "01"
+        - strong [ref=f11e259]: INTAKE
+      - generic [ref=f11e260]:
+        - generic [ref=f11e261]: "02"
+        - strong [ref=f11e262]: DISCOVERY
+      - generic [ref=f11e263]:
+        - generic [ref=f11e264]: "03"
+        - strong [ref=f11e265]: EVIDENCE
+      - generic [ref=f11e266]:
+        - generic [ref=f11e267]: "04"
+        - strong [ref=f11e268]: CROSS-EXAM
+      - generic [ref=f11e269]:
+        - generic [ref=f11e270]: "05"
+        - strong [ref=f11e271]: REDLINES
+      - generic [ref=f11e272]:
+        - generic [ref=f11e273]: "06"
+        - strong [ref=f11e274]: PARTNER GATE
+    - generic [ref=f11e275]:
+      - region "Forensic inspection workbench" [ref=f11e276]:
+        - tablist [ref=f11e277]:
+          - tab "Findings & Redlines (3)" [ref=f11e278] [cursor=pointer]
+          - tab "Live Trace (14)" [ref=f11e279] [cursor=pointer]
+          - tab "Evidence Locker (3)" [ref=f11e280] [cursor=pointer]
+          - tab "Audit Chain (14)" [active] [selected] [ref=f11e281] [cursor=pointer]
+        - tabpanel "Audit chain" [ref=f11e443]:
+          - generic [ref=f11e444]: HASH CHAIN CONTINUITY VERIFIED
+          - list [ref=f11e449]:
+            - listitem [ref=f11e450]:
+              - generic [ref=f11e451]:
+                - generic [ref=f11e452]: "#1"
+                - strong [ref=f11e453]: system
+                - generic [ref=f11e454]: step
+                - time [ref=f11e455]: 2026-11-29T10:55:03.635087+00:00
+              - generic [ref=f11e456]:
+                - generic [ref=f11e457]: 00000000…000000 → db28b2bf…0d7657
+                - button "Inspect Event" [ref=f11e458] [cursor=pointer]
+            - listitem [ref=f11e462]:
+              - generic [ref=f11e463]:
+                - generic [ref=f11e464]: "#2"
+                - strong [ref=f11e465]: system
+                - generic [ref=f11e466]: step
+                - time [ref=f11e467]: 2026-11-29T10:55:03.649436+00:00
+              - generic [ref=f11e468]:
+                - generic [ref=f11e469]: db28b2bf…0d7657 → 77e3386c…147877
+                - button "Inspect Event" [ref=f11e470] [cursor=pointer]
+            - listitem [ref=f11e474]:
+              - generic [ref=f11e475]:
+                - generic [ref=f11e476]: "#3"
+                - strong [ref=f11e477]: system
+                - generic [ref=f11e478]: step
+                - time [ref=f11e479]: 2026-11-29T10:55:03.686014+00:00
+              - generic [ref=f11e480]:
+                - generic [ref=f11e481]: 77e3386c…147877 → 32928c15…b0f330
+                - button "Inspect Event" [ref=f11e482] [cursor=pointer]
+            - listitem [ref=f11e486]:
+              - generic [ref=f11e487]:
+                - generic [ref=f11e488]: "#4"
+                - strong [ref=f11e489]: system
+                - generic [ref=f11e490]: step
+                - time [ref=f11e491]: 2026-11-29T10:55:03.701474+00:00
+              - generic [ref=f11e492]:
+                - generic [ref=f11e493]: 32928c15…b0f330 → b29fa95e…1c1e98
+                - button "Inspect Event" [ref=f11e494] [cursor=pointer]
+            - listitem [ref=f11e498]:
+              - generic [ref=f11e499]:
+                - generic [ref=f11e500]: "#5"
+                - strong [ref=f11e501]: system
+                - generic [ref=f11e502]: step
+                - time [ref=f11e503]: 2026-11-29T10:55:03.942127+00:00
+              - generic [ref=f11e504]:
+                - generic [ref=f11e505]: b29fa95e…1c1e98 → cb98e5c4…a8492d
+                - button "Inspect Event" [ref=f11e506] [cursor=pointer]
+            - listitem [ref=f11e510]:
+              - generic [ref=f11e511]:
+                - generic [ref=f11e512]: "#6"
+                - strong [ref=f11e513]: system
+                - generic [ref=f11e514]: step
+                - time [ref=f11e515]: 2026-11-29T10:55:03.964290+00:00
+              - generic [ref=f11e516]:
+                - generic [ref=f11e517]: cb98e5c4…a8492d → 540487a5…ef850a
+                - button "Inspect Event" [ref=f11e518] [cursor=pointer]
+            - listitem [ref=f11e522]:
+              - generic [ref=f11e523]:
+                - generic [ref=f11e524]: "#7"
+                - strong [ref=f11e525]: system
+                - generic [ref=f11e526]: step
+                - time [ref=f11e527]: 2026-11-29T10:55:03.987911+00:00
+              - generic [ref=f11e528]:
+                - generic [ref=f11e529]: 540487a5…ef850a → d81ef0f4…ff4561
+                - button "Inspect Event" [ref=f11e530] [cursor=pointer]
+            - listitem [ref=f11e534]:
+              - generic [ref=f11e535]:
+                - generic [ref=f11e536]: "#8"
+                - strong [ref=f11e537]: system
+                - generic [ref=f11e538]: step
+                - time [ref=f11e539]: 2026-11-29T10:55:04.008172+00:00
+              - generic [ref=f11e540]:
+                - generic [ref=f11e541]: d81ef0f4…ff4561 → 3a81ff5d…e72d51
+                - button "Inspect Event" [ref=f11e542] [cursor=pointer]
+            - listitem [ref=f11e546]:
+              - generic [ref=f11e547]:
+                - generic [ref=f11e548]: "#9"
+                - strong [ref=f11e549]: system
+                - generic [ref=f11e550]: step
+                - time [ref=f11e551]: 2026-11-29T10:55:04.030293+00:00
+              - generic [ref=f11e552]:
+                - generic [ref=f11e553]: 3a81ff5d…e72d51 → 28f4db50…dc61b1
+                - button "Inspect Event" [ref=f11e554] [cursor=pointer]
+            - listitem [ref=f11e558]:
+              - generic [ref=f11e559]:
+                - generic [ref=f11e560]: "#10"
+                - strong [ref=f11e561]: system
+                - generic [ref=f11e562]: step
+                - time [ref=f11e563]: 2026-11-29T10:55:04.050631+00:00
+              - generic [ref=f11e564]:
+                - generic [ref=f11e565]: 28f4db50…dc61b1 → 125eedf4…813624
+                - button "Inspect Event" [ref=f11e566] [cursor=pointer]
+            - listitem [ref=f11e570]:
+              - generic [ref=f11e571]:
+                - generic [ref=f11e572]: "#11"
+                - strong [ref=f11e573]: system
+                - generic [ref=f11e574]: step
+                - time [ref=f11e575]: 2026-11-29T10:55:04.065754+00:00
+              - generic [ref=f11e576]:
+                - generic [ref=f11e577]: 125eedf4…813624 → fe369a4e…30b73a
+                - button "Inspect Event" [ref=f11e578] [cursor=pointer]
+            - listitem [ref=f11e582]:
+              - generic [ref=f11e583]:
+                - generic [ref=f11e584]: "#12"
+                - strong [ref=f11e585]: system
+                - generic [ref=f11e586]: step
+                - time [ref=f11e587]: 2026-11-29T10:55:04.083906+00:00
+              - generic [ref=f11e588]:
+                - generic [ref=f11e589]: fe369a4e…30b73a → ed8cebda…e0d122
+                - button "Inspect Event" [ref=f11e590] [cursor=pointer]
+            - listitem [ref=f11e594]:
+              - generic [ref=f11e595]:
+                - generic [ref=f11e596]: "#13"
+                - strong [ref=f11e597]: system
+                - generic [ref=f11e598]: step
+                - time [ref=f11e599]: 2026-11-29T10:55:04.098825+00:00
+              - generic [ref=f11e600]:
+                - generic [ref=f11e601]: ed8cebda…e0d122 → a4b6bd3c…206291
+                - button "Inspect Event" [ref=f11e602] [cursor=pointer]
+            - listitem [ref=f11e606]:
+              - generic [ref=f11e607]:
+                - generic [ref=f11e608]: "#14"
+                - strong [ref=f11e609]: system
+                - generic [ref=f11e610]: terminal
+                - time [ref=f11e611]: 2026-11-29T10:55:04.125825+00:00
+              - generic [ref=f11e612]:
+                - generic [ref=f11e613]: a4b6bd3c…206291 → d8c2ca14…587700
+                - button "Inspect Event" [ref=f11e614] [cursor=pointer]
+      - complementary "Managing Partner Judgment Gate" [ref=f11e421]:
+        - generic [ref=f11e422]:
+          - generic [ref=f11e423]:
+            - generic [ref=f11e424]: MANAGING PARTNER JUDGMENT GATE
+            - generic [ref=f11e425]: HUMAN AUTHORITY REQUIRED
+          - generic [ref=f11e426]:
+            - heading "Review & Record Decision" [level=3] [ref=f11e427]
+            - paragraph [ref=f11e428]: Every release requires explicit exact-version sign-off from an authenticated Managing Partner.
+            - generic [ref=f11e429]:
+              - generic [ref=f11e430]:
+                - generic [ref=f11e431]: Target Version
+                - strong [ref=f11e432]: v1
+              - generic [ref=f11e433]:
+                - generic [ref=f11e434]: Evidence SHA-256
+                - strong [ref=f11e435]: 1a640d8e…2608d1
+            - generic [ref=f11e436]:
+              - paragraph [ref=f11e437]: AI agents cannot self-approve findings or manufacture a Partner signature. Sign in as Managing Partner to record a binding decision.
+              - button "Sign In as Managing Partner" [ref=f11e438] [cursor=pointer]

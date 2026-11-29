@@ -1,0 +1,232 @@
+export type Framework = "DPDP" | "GDPR" | "SOC2";
+
+export type EngagementStatus =
+  | "DRAFT"
+  | "INVESTIGATING"
+  | "PENDING_PARTNER_REVIEW"
+  | "APPROVED"
+  | "REJECTED"
+  | "RECHECK"
+  | "COMPLETED"
+  | "INTAKE"
+  | "DISCOVERY"
+  | "EVIDENCE_COLLECTION"
+  | "CROSS_EXAMINATION"
+  | "REDLINE_DRAFTING"
+  | "AWAITING_PARTNER_REVIEW"
+  | "DELIVERED"
+  | "FAILED_GRACEFULLY";
+
+export type FindingStatus = "VERIFIED" | "CONTRADICTED" | "UNVERIFIED";
+export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type GateStatus = "PENDING" | "APPROVED" | "REJECTED" | "RECHECK";
+export type OlostepMode = "replay" | "record" | "live";
+
+export interface HealthResponse {
+  status: "ok";
+  db: "connected";
+  olostep_mode: OlostepMode;
+  budget_total: 5000;
+  budget_remaining: number;
+  budget_source: "local_ledger_not_provider_balance";
+}
+
+export interface FirmMetricsResponse {
+  engagements: number;
+  pending_partner_review: number;
+  findings: number;
+  credits_reserved: number;
+  budget_total: 5000;
+  budget_remaining: number;
+  budget_source: "local_ledger_not_provider_balance";
+}
+
+export interface ClaimInput {
+  control_id: string;
+  text: string;
+  source_url: string;
+}
+
+export interface PresetRecord {
+  id: string;
+  vendor_name: string;
+  target_url: string;
+  framework: Framework;
+  description: string;
+  questionnaire: ClaimInput[];
+  expected_risk: Severity;
+  expected_status: EngagementStatus;
+  synthetic: true;
+  requires_final_partner_approval: true;
+}
+
+export interface EngagementSummary {
+  id: string;
+  code: string | null;
+  vendor_name: string | null;
+  framework: Framework | null;
+  status: EngagementStatus;
+  risk_score: number | null;
+  credits_used: number;
+  duration_ms: number | null;
+  created_at: string;
+}
+
+export interface EngagementRecord extends EngagementSummary {
+  version: number;
+  data: Record<string, unknown> | null;
+  target_url: string | null;
+  questionnaire_json: ClaimInput[] | null;
+  event_seq: number;
+  audit_head: string | null;
+  updated_at: string;
+}
+
+export interface StepRecord {
+  id: string;
+  engagement_id: string;
+  sequence: number;
+  stage: string;
+  event_type: string;
+  message: string;
+  payload_json: Record<string, unknown> | null;
+  credits_delta: number;
+  latency_ms: number | null;
+  created_at: string;
+}
+
+export interface EvidenceRecord {
+  id: string;
+  engagement_id: string;
+  source_url: string;
+  page_type: string;
+  markdown_content: string;
+  content_sha256: string;
+  injection_detected: boolean;
+  cache_hit: boolean;
+  cache_key_sha256: string;
+  retrieved_at: string;
+  provenance: string;
+  created_at: string;
+}
+
+export interface FindingRecord {
+  id: string;
+  engagement_id: string;
+  severity: Severity;
+  citations: Record<string, unknown>[];
+  data: Record<string, unknown> | null;
+  control_id: string | null;
+  claim_text: string | null;
+  status: FindingStatus | null;
+  verbatim_quote: string | null;
+  source_url: string | null;
+  confidence: number | null;
+  redline_original: string | null;
+  redline_proposed: string | null;
+  partner_status: GateStatus | null;
+}
+
+export interface GateRecord {
+  id: string;
+  engagement_id: string;
+  status: GateStatus;
+  reviewer: string | null;
+  reviewed_version: number | null;
+  reviewed_at: string | null;
+  rationale: string | null;
+  partner_notes: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  evidence_version: string | null;
+}
+
+export interface AuditRecord {
+  id: string;
+  engagement_id: string | null;
+  created_at: string;
+  event: Record<string, unknown>;
+  issuer: string;
+  actor: string | null;
+  action: string | null;
+  payload_json: Record<string, unknown> | null;
+  prev_hash: string | null;
+  entry_hash: string | null;
+}
+
+export interface CreatedEngagementResponse {
+  id: string;
+  code: string;
+  status: EngagementStatus;
+  stream_url: string;
+}
+
+export interface QueueResponse {
+  items: EngagementSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+  summary: Record<string, number>;
+}
+
+export interface DetailResponse {
+  engagement: EngagementRecord;
+  steps: StepRecord[];
+  evidence: EvidenceRecord[];
+  findings: FindingRecord[];
+  approval_gates: GateRecord[];
+  approval_gate: GateRecord | null;
+  audit_logs: AuditRecord[];
+  current_evidence_version: string;
+}
+
+export type CreateEngagementPayload =
+  | {
+      preset_id: string;
+      mode_override?: OlostepMode;
+    }
+  | {
+      vendor_name: string;
+      target_url: string;
+      framework: Framework;
+      questionnaire: ClaimInput[];
+      mode_override?: OlostepMode;
+    };
+
+export interface PartnerIdentity {
+  name: string;
+  email: string;
+  role: "managing_partner";
+}
+
+export interface LoginPayload {
+  partner_name: string;
+  partner_email: string;
+  passcode: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: "bearer";
+  expires_in: number;
+  partner: PartnerIdentity;
+}
+
+export interface DecisionPayload {
+  decision: "APPROVED" | "REJECTED" | "RECHECK";
+  rationale: string;
+  reviewed_version: number;
+  evidence_version: string;
+  partner_notes?: string | null;
+}
+
+export interface DecisionResponse {
+  engagement_id: string;
+  status: EngagementStatus;
+  version: number;
+  signed: boolean;
+  release_authorized: boolean;
+  signature_sha256: string | null;
+  gate: GateRecord;
+  audit_head: string;
+}

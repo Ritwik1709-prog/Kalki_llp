@@ -22,5 +22,9 @@ services:
         sync: false
       - key: LLM_MODEL
         sync: false
+      - key: PARTNER_PASSCODE
+        sync: false
+      - key: PARTNER_TOKEN_SECRET
+        sync: false
       - key: ALLOWED_ORIGINS
         value: https://kalki-llp.vercel.app

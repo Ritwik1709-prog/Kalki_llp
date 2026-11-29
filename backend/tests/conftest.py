@@ -4,7 +4,22 @@ import pytest
 @pytest.fixture(autouse=True)
 def isolated_configuration(monkeypatch):
     """Tests must never inherit production DB settings or paid-service modes."""
-    for name in ("DATABASE_URL", "RENDER", "APP_ENV", "OLOSTEP_MODE", "ALLOWED_ORIGINS", "ALLOWED_ORIGIN_REGEX", "OLOSTEP_API_KEY", "LLM_API_KEY", "LLM_MODEL", "LLM_FAST_MODEL", "LLM_MODE"):
+    for name in (
+        "DATABASE_URL",
+        "RENDER",
+        "APP_ENV",
+        "OLOSTEP_MODE",
+        "ALLOWED_ORIGINS",
+        "ALLOWED_ORIGIN_REGEX",
+        "OLOSTEP_API_KEY",
+        "LLM_API_KEY",
+        "LLM_MODEL",
+        "LLM_FAST_MODEL",
+        "LLM_MODE",
+        "PARTNER_PASSCODE",
+        "PARTNER_TOKEN_SECRET",
+        "PARTNER_TOKEN_TTL_SECONDS",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LLM_MODE", "mock")
 

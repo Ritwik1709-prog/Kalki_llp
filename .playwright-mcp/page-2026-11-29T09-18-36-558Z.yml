@@ -1,0 +1,71 @@
+- generic [ref=f1e294]:
+  - complementary [ref=f1e295]:
+    - link "KALKI LLP" [ref=f1e296] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f1e297]: PARTNER WORKSPACE
+    - navigation "Workspace navigation" [ref=f1e298]:
+      - link "Command Center" [ref=f1e299] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=f1e306] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Trust Boundary" [ref=f1e310] [cursor=pointer]:
+        - /url: /#boundary
+      - link "Firm Website" [ref=f1e315] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f1e319]:
+      - generic [ref=f1e320]:
+        - generic [ref=f1e321]:
+          - generic [ref=f1e322]: OLOSTEP MODE
+          - generic [ref=f1e323]: REPLAY
+        - generic [ref=f1e324]:
+          - generic [ref=f1e325]: CREDIT LEDGER
+          - strong [ref=f1e326]: 5,000 / 5,000 CR
+        - generic [ref=f1e329]: Local ledger • not provider balance
+      - generic [ref=f1e331]:
+        - generic [ref=f1e337]:
+          - text: SIGNED IN PARTNER
+          - strong [ref=f1e338]: Asha Rao
+        - button "Sign out" [ref=f1e339] [cursor=pointer]
+  - main [ref=f1e344]:
+    - generic [ref=f1e345]:
+      - generic [ref=f1e346]: KALKI LLP / ENGAGEMENT RECORD
+      - generic [ref=f1e347]:
+        - status [ref=f1e348]:
+          - generic [ref=f1e350]: Backend Connected
+        - button "Refresh" [ref=f1e351] [cursor=pointer]
+    - link "Back to Command Center" [ref=f1e359] [cursor=pointer]:
+      - /url: /desk
+    - generic [ref=f1e363]:
+      - generic [ref=f1e364]:
+        - generic [ref=f1e365]: KLK-2026-06C9AA93 • GDPR
+        - heading "NovaPay Systems" [level=1] [ref=f1e366]
+        - paragraph [ref=f1e367]: https://novapay-deceptive.test
+      - link "Command Center" [ref=f1e368] [cursor=pointer]:
+        - /url: /desk
+    - region "Engagement status summary" [ref=f1e372]:
+      - generic [ref=f1e373]:
+        - generic [ref=f1e374]: Status
+        - strong [ref=f1e375]: INTAKE
+        - generic [ref=f1e376]: Version v1
+      - generic [ref=f1e377]:
+        - generic [ref=f1e378]: Risk Score
+        - strong [ref=f1e379]: —
+        - generic [ref=f1e380]: Deterministic severity assessment
+      - generic [ref=f1e381]:
+        - generic [ref=f1e382]: Credits Used
+        - strong [ref=f1e383]: 0 / 25
+        - generic [ref=f1e384]: Hard-capped per engagement
+      - generic [ref=f1e385]:
+        - generic [ref=f1e386]: Findings Recorded
+        - strong [ref=f1e387]: "0"
+        - generic [ref=f1e388]: 0 evidence snapshots
+    - generic [ref=f1e389]:
+      - generic [ref=f1e390]: LIVE PERSISTED RECORD
+      - paragraph [ref=f1e391]:
+        - text: Engagement persisted cleanly (evidence version
+        - code [ref=f1e392]: 1770ec801b84ded9…
+        - text: ). Live SSE step streaming, citation diff inspection, and the Managing Partner Judgment Gate attach here in Phase 5.
+      - generic [ref=f1e393]:
+        - button "Refresh Status" [ref=f1e394] [cursor=pointer]
+        - link "Back to Command Center" [ref=f1e401] [cursor=pointer]:
+          - /url: /desk

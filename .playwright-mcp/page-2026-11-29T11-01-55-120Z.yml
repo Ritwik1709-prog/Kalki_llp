@@ -1,0 +1,204 @@
+- generic [ref=f13e797]:
+  - complementary [ref=f13e798]:
+    - link "KALKI LLP" [ref=f13e799] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f13e800]: PARTNER WORKSPACE
+    - navigation "Workspace navigation" [ref=f13e801]:
+      - link "Command Center" [ref=f13e802] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=f13e809] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Trust Boundary" [ref=f13e813] [cursor=pointer]:
+        - /url: /#boundary
+      - link "Firm Website" [ref=f13e818] [cursor=pointer]:
+        - /url: /
+    - generic [ref=f13e822]:
+      - generic [ref=f13e823]:
+        - generic [ref=f13e824]:
+          - generic [ref=f13e825]: OLOSTEP MODE
+          - generic [ref=f13e826]: REPLAY
+        - generic [ref=f13e827]:
+          - generic [ref=f13e828]: CREDIT LEDGER
+          - strong [ref=f13e829]: 5,000 / 5,000 CR
+        - generic [ref=f13e832]: Local ledger • not provider balance
+      - generic [ref=f13e834]:
+        - generic [ref=f13e840]:
+          - text: SIGNED IN PARTNER
+          - strong [ref=f13e841]: Asha Rao
+        - button "Sign out" [ref=f13e842] [cursor=pointer]
+  - main [ref=f13e847]:
+    - generic [ref=f13e848]:
+      - generic [ref=f13e849]: KALKI LLP / COMPLIANCE DOSSIER
+      - generic [ref=f13e850]:
+        - status [ref=f13e851]:
+          - generic [ref=f13e853]: Backend Connected
+        - button "Refresh" [ref=f13e854] [cursor=pointer]
+    - link "Back to Partner Desk" [ref=f13e862] [cursor=pointer]:
+      - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0
+    - region "Dossier release authorization" [ref=f13e866]:
+      - generic [ref=f13e871]:
+        - strong [ref=f13e872]: SIGNED COMPLIANCE DOSSIER • RELEASE AUTHORIZED (v1)
+        - generic [ref=f13e873]: Approved by Asha Rao <asha@kalki.test>.
+      - generic [ref=f13e874]:
+        - button "Download Signed PDF" [ref=f13e875] [cursor=pointer]
+        - link "Back to Partner Desk" [ref=f13e880] [cursor=pointer]:
+          - /url: /engagements/4e6ce23f-9810-4106-bba2-049e9f413ea0
+    - status [ref=f13e1030]:
+      - generic [ref=f13e1034]:
+        - text: Signed dossier exported as
+        - code [ref=f13e1035]: kalki-KLK-2026-4E6CE23F-v1-signed.pdf
+        - text: .
+    - article "Executive compliance dossier" [ref=f13e884]:
+      - generic [ref=f13e885]:
+        - generic [ref=f13e886]:
+          - generic [ref=f13e887]: KALKI LLP • CONFIDENTIAL COMPLIANCE DOSSIER
+          - generic [ref=f13e888]: SIGNED
+        - heading "NovaPay Systems" [level=2] [ref=f13e889]
+        - generic [ref=f13e890]:
+          - generic [ref=f13e891]:
+            - term [ref=f13e892]: ENGAGEMENT CODE
+            - definition [ref=f13e893]: KLK-2026-4E6CE23F
+          - generic [ref=f13e894]:
+            - term [ref=f13e895]: TARGET URL
+            - definition [ref=f13e896]:
+              - link "https://novapay-deceptive.test" [ref=f13e897] [cursor=pointer]:
+                - /url: https://novapay-deceptive.test/
+          - generic [ref=f13e898]:
+            - term [ref=f13e899]: FRAMEWORK
+            - definition [ref=f13e900]: GDPR
+          - generic [ref=f13e901]:
+            - term [ref=f13e902]: REVIEWED VERSION
+            - definition [ref=f13e903]: v1
+          - generic [ref=f13e904]:
+            - term [ref=f13e905]: CREDITS RESERVED
+            - definition [ref=f13e906]: 0 / 25
+          - generic [ref=f13e907]:
+            - term [ref=f13e908]: RISK SCORE
+            - definition [ref=f13e909]: 100 / 100
+      - generic [ref=f13e910]:
+        - heading "Control & Findings Matrix" [level=3] [ref=f13e911]
+        - table [ref=f13e913]:
+          - rowgroup [ref=f13e914]:
+            - row [ref=f13e915]:
+              - columnheader "Control ID" [ref=f13e916]
+              - columnheader "Claim" [ref=f13e917]
+              - columnheader "Status" [ref=f13e918]
+              - columnheader "Severity" [ref=f13e919]
+              - columnheader "Partner Status" [ref=f13e920]
+          - rowgroup [ref=f13e921]:
+            - row [ref=f13e922]:
+              - cell "GDPR-ART44" [ref=f13e923]
+              - cell "All customer data remains exclusively within India or the European Union." [ref=f13e924]
+              - cell "CONTRADICTED" [ref=f13e925]
+              - cell "CRITICAL" [ref=f13e926]
+              - cell "APPROVED" [ref=f13e927]
+            - row [ref=f13e928]:
+              - cell "SOC2-CC6.1" [ref=f13e929]
+              - cell "Customer inputs are never shared with third-party model providers or external subprocessors." [ref=f13e930]
+              - cell "CONTRADICTED" [ref=f13e931]
+              - cell "CRITICAL" [ref=f13e932]
+              - cell "APPROVED" [ref=f13e933]
+            - row [ref=f13e934]:
+              - cell "DPDP-CONSENT" [ref=f13e935]
+              - cell "No overseas analytics or model training uses customer content." [ref=f13e936]
+              - cell "CONTRADICTED" [ref=f13e937]
+              - cell "CRITICAL" [ref=f13e938]
+              - cell "APPROVED" [ref=f13e939]
+      - generic [ref=f13e940]:
+        - heading "Verbatim Citations Record" [level=3] [ref=f13e941]
+        - generic [ref=f13e942]:
+          - generic [ref=f13e943]:
+            - generic [ref=f13e944]: FINDING 1 • GDPR-ART44 • CRITICAL
+            - paragraph [ref=f13e945]:
+              - strong [ref=f13e946]: "Vendor Claim:"
+              - text: All customer data remains exclusively within India or the European Union.
+            - blockquote [ref=f13e947]: “Customer data may be processed and stored in the United States and Singapore.”
+            - generic [ref=f13e948]:
+              - term [ref=f13e949]: Source URL
+              - definition [ref=f13e950]:
+                - link [ref=f13e951] [cursor=pointer]:
+                  - /url: https://novapay-deceptive.test/privacy
+                  - code [ref=f13e952]: https://novapay-deceptive.test/privacy
+              - term [ref=f13e953]: Retrieval Timestamp
+              - definition [ref=f13e954]: 2026-11-22T00:00:00+00:00
+              - term [ref=f13e955]: Content SHA-256
+              - definition [ref=f13e956]: a6bde3ca9440a6404b9f7379b7546de483d253e2df4747169614f49288e9688c
+              - term [ref=f13e957]: Cache Key SHA-256
+              - definition [ref=f13e958]: 23ef66727ebe00efed7fa1df0ecfa671a5d76d04a070299bde7807d79115b068
+          - generic [ref=f13e959]:
+            - generic [ref=f13e960]: FINDING 2 • SOC2-CC6.1 • CRITICAL
+            - paragraph [ref=f13e961]:
+              - strong [ref=f13e962]: "Vendor Claim:"
+              - text: Customer inputs are never shared with third-party model providers or external subprocessors.
+            - blockquote [ref=f13e963]: “We may transmit prompts and metadata to third-party analytics and foundation-model subprocessors for service improvement and model training.”
+            - generic [ref=f13e964]:
+              - term [ref=f13e965]: Source URL
+              - definition [ref=f13e966]:
+                - link [ref=f13e967] [cursor=pointer]:
+                  - /url: https://novapay-deceptive.test/privacy
+                  - code [ref=f13e968]: https://novapay-deceptive.test/privacy
+              - term [ref=f13e969]: Retrieval Timestamp
+              - definition [ref=f13e970]: 2026-11-22T00:00:00+00:00
+              - term [ref=f13e971]: Content SHA-256
+              - definition [ref=f13e972]: a6bde3ca9440a6404b9f7379b7546de483d253e2df4747169614f49288e9688c
+              - term [ref=f13e973]: Cache Key SHA-256
+              - definition [ref=f13e974]: 23ef66727ebe00efed7fa1df0ecfa671a5d76d04a070299bde7807d79115b068
+          - generic [ref=f13e975]:
+            - generic [ref=f13e976]: FINDING 3 • DPDP-CONSENT • CRITICAL
+            - paragraph [ref=f13e977]:
+              - strong [ref=f13e978]: "Vendor Claim:"
+              - text: No overseas analytics or model training uses customer content.
+            - blockquote [ref=f13e979]: “Customer data may be processed and stored in the United States and Singapore.”
+            - generic [ref=f13e980]:
+              - term [ref=f13e981]: Source URL
+              - definition [ref=f13e982]:
+                - link [ref=f13e983] [cursor=pointer]:
+                  - /url: https://novapay-deceptive.test/privacy
+                  - code [ref=f13e984]: https://novapay-deceptive.test/privacy
+              - term [ref=f13e985]: Retrieval Timestamp
+              - definition [ref=f13e986]: 2026-11-22T00:00:00+00:00
+              - term [ref=f13e987]: Content SHA-256
+              - definition [ref=f13e988]: a6bde3ca9440a6404b9f7379b7546de483d253e2df4747169614f49288e9688c
+              - term [ref=f13e989]: Cache Key SHA-256
+              - definition [ref=f13e990]: 23ef66727ebe00efed7fa1df0ecfa671a5d76d04a070299bde7807d79115b068
+      - generic [ref=f13e991]:
+        - heading "Proposed Contract Redlines" [level=3] [ref=f13e992]
+        - generic [ref=f13e993]:
+          - generic [ref=f13e994]:
+            - text: GDPR-ART44
+            - paragraph [ref=f13e995]:
+              - deletion [ref=f13e996]: Customer data may be processed and stored in the United States and Singapore.
+            - paragraph [ref=f13e997]:
+              - insertion [ref=f13e998]: The processor shall retain customer data within the agreed India/EU regions. Any transfer outside those regions requires prior written approval and documented lawful transfer safeguards.
+          - generic [ref=f13e999]:
+            - text: SOC2-CC6.1
+            - paragraph [ref=f13e1000]:
+              - deletion [ref=f13e1001]: We may transmit prompts and metadata to third-party analytics and foundation-model subprocessors for service improvement and model training.
+            - paragraph [ref=f13e1002]:
+              - insertion [ref=f13e1003]: The processor shall not disclose customer prompts or metadata to model providers or use them for model training without the customer's specific prior written approval. Approved subprocessors and purposes must be disclosed before processing.
+          - generic [ref=f13e1004]:
+            - text: DPDP-CONSENT
+            - paragraph [ref=f13e1005]:
+              - deletion [ref=f13e1006]: Customer data may be processed and stored in the United States and Singapore.
+            - paragraph [ref=f13e1007]:
+              - insertion [ref=f13e1008]: The processor shall retain customer data within the agreed India/EU regions. Any transfer outside those regions requires prior written approval and documented lawful transfer safeguards.
+      - generic [ref=f13e1009]:
+        - heading "Unresolved Evidence Gaps" [level=3] [ref=f13e1010]
+        - paragraph [ref=f13e1011]: No unresolved evidence gaps recorded.
+      - generic [ref=f13e1012]:
+        - heading "Cryptographic Managing Partner Sign-Off" [level=3] [ref=f13e1013]
+        - generic [ref=f13e1015]:
+          - term [ref=f13e1016]: Reviewed Version
+          - definition [ref=f13e1017]: v1
+          - term [ref=f13e1018]: Current Evidence SHA-256
+          - definition [ref=f13e1019]: 1a640d8e6684c3a7696fb6a33ade08767aa82cabb7934d8b68a47e92a42608d1
+          - term [ref=f13e1020]: Audit Chain Head SHA-256
+          - definition [ref=f13e1021]: 0fd05d25ebcfd9070f86cd2913769770920b05076dfb5ccead477c0a1575699b
+          - term [ref=f13e1022]: Authenticated Reviewer
+          - definition [ref=f13e1023]: Asha Rao <asha@kalki.test>
+          - term [ref=f13e1024]: Decision & Timestamp
+          - definition [ref=f13e1025]: APPROVED • 2026-11-29T11:00:00.002813+00:00
+          - term [ref=f13e1026]: Partner Rationale
+          - definition [ref=f13e1027]: Confirmed CRITICAL residency and AI-sharing contradictions; approved remediation redlines for vendor onboarding.
+          - term [ref=f13e1028]: Cryptographic Signature SHA-256
+          - definition [ref=f13e1029]: 9efefb71a3316a70c83067bbe2ce590b20e745977d290e71e217fce8038f5e7a
