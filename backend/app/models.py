@@ -85,3 +85,17 @@ credit_ledger = Table("credit_ledger", metadata, id_column(), engagement_fk(),
     Column("cache_hit", Boolean, nullable=False), Column("mode", String, nullable=False),
     Column("latency_ms", Integer), Column("status_code", Integer),
     Column("outcome", String, nullable=False, server_default="reserved"), timestamp())
+
+eval_runs = Table("eval_runs", metadata,
+    id_column(),
+    Column("triggered_by", String, nullable=False),
+    Column("llm_mode", String, nullable=False),
+    Column("cases_total", Integer, nullable=False),
+    Column("cases_passed", Integer, nullable=False),
+    Column("citation_fidelity_pct", Float, nullable=False),
+    Column("contradiction_recall_pct", Float, nullable=False),
+    Column("injection_immunity_pct", Float, nullable=False),
+    Column("budget_gate_compliance_pct", Float, nullable=False),
+    Column("duration_ms", Integer, nullable=False),
+    Column("results_json", JSON, nullable=False),
+    timestamp())

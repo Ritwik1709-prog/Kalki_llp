@@ -3,8 +3,27 @@ import hashlib
 import json
 
 
-def compute_evidence_version(findings_rows, evidence_rows, unresolved_gaps) -> str:
-    """Compute a deterministic SHA-256 digest over persisted findings, evidence, and gaps."""
+def finding_engagement_version(finding_row: dict) -> int:
+    """Return finding engagement version; legacy findings without stamp belong to v1."""
+    raw = (finding_row.get("data") or {}).get("engagement_version")
+    return int(raw) if raw is not None else 1
+
+
+def filter_active_findings(findings_rows: list[dict], version: int | None) -> list[dict]:
+    """Filter findings to those produced for the target engagement version."""
+    if version is None:
+        return list(findings_rows)
+    return [f for f in findings_rows if finding_engagement_version(f) == version]
+
+
+def compute_evidence_version(
+    findings_rows,
+    evidence_rows,
+    unresolved_gaps,
+    version: int | None = None,
+) -> str:
+    """Compute a deterministic SHA-256 digest over active findings, evidence, and gaps."""
+    scoped_findings = filter_active_findings(list(findings_rows), version)
     normalized_findings = sorted(
         (
             [
@@ -18,7 +37,7 @@ def compute_evidence_version(findings_rows, evidence_rows, unresolved_gaps) -> s
                 f.get("redline_original"),
                 f.get("redline_proposed"),
             ]
-            for f in findings_rows
+            for f in scoped_findings
         ),
         key=lambda item: (str(item[0] or ""), str(item[1] or "")),
     )
@@ -54,6 +73,7 @@ def build_dossier_lines(
     """Format the approved, exact-version dossier lines for ReportLab PDF output."""
     data = engagement_row.get("data") or {}
     evidence_by_id = {e.get("id"): e for e in evidence_rows}
+    active_findings = filter_active_findings(findings_rows, engagement_row.get("version"))
 
     lines = [
         f"ENGAGEMENT CODE: {engagement_row.get('code') or engagement_row.get('id')}",
@@ -67,9 +87,9 @@ def build_dossier_lines(
         "=== FINDINGS & VERBATIM CITATIONS ===",
     ]
 
-    if not findings_rows:
+    if not active_findings:
         lines.append("No findings recorded.")
-    for idx, finding in enumerate(findings_rows, start=1):
+    for idx, finding in enumerate(active_findings, start=1):
         citations = finding.get("citations") or []
         web_cite = citations[0] if citations else {}
         ev = evidence_by_id.get(web_cite.get("evidence_id"), {})

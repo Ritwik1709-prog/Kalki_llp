@@ -6,14 +6,23 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
+  FileJson,
   Lock,
+  Printer,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import WorkspaceShell from "../components/workspace/WorkspaceShell";
 import { usePartnerAuth } from "../context/PartnerAuthContext";
-import { ApiError, downloadSignedDossierPdf, getEngagementDetail } from "../lib/api";
+import {
+  ApiError,
+  downloadSignedDossierJson,
+  downloadSignedDossierPdf,
+  getEngagementDetail,
+} from "../lib/api";
 import { safeExternalHref } from "../lib/audit";
+import { verifyAuditChainCrypto, type CryptoAuditVerification } from "../lib/cryptoVerify";
 import type { DetailResponse } from "../types/kalki";
 
 interface UnresolvedGap {
@@ -32,9 +41,11 @@ export default function EngagementDossier() {
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const [downloading, setDownloading] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [downloadingJson, setDownloadingJson] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadedFile, setDownloadedFile] = useState<string | null>(null);
+  const [cryptoCheck, setCryptoCheck] = useState<CryptoAuditVerification | null>(null);
 
   const triggerRefresh = useCallback(() => {
     setRefreshTick((n) => n + 1);
@@ -72,6 +83,29 @@ export default function EngagementDossier() {
     data.signed === true &&
     data.release_authorized === true;
 
+  useEffect(() => {
+    if (!detail || !engagement) {
+      setCryptoCheck(null);
+      return;
+    }
+    let active = true;
+    verifyAuditChainCrypto(detail.audit_logs, engagement.audit_head).then((result) => {
+      if (active) setCryptoCheck(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [detail, engagement]);
+
+  const activeFindings = useMemo(() => {
+    if (!detail || !engagement) return [];
+    return detail.findings.filter((f) => {
+      const rawVer = f.data?.engagement_version;
+      const ver = typeof rawVer === "number" ? rawVer : 1;
+      return ver === engagement.version;
+    });
+  }, [detail, engagement]);
+
   const latestGate = useMemo(() => {
     if (!detail || detail.approval_gates.length === 0) return null;
     if (isSignedAndAuthorized && engagement) {
@@ -91,11 +125,11 @@ export default function EngagementDossier() {
   );
 
   const redlineFindings = useMemo(
-    () => (detail?.findings ?? []).filter((f) => f.redline_original && f.redline_proposed),
-    [detail]
+    () => activeFindings.filter((f) => f.redline_original && f.redline_proposed),
+    [activeFindings]
   );
 
-  async function handleDownloadPdf() {
+  async function handleProtectedDownload(format: "pdf" | "json") {
     if (!id) return;
     setDownloadError(null);
     setDownloadedFile(null);
@@ -105,26 +139,28 @@ export default function EngagementDossier() {
       return;
     }
 
-    setDownloading(true);
+    const setBusy = format === "pdf" ? setDownloadingPdf : setDownloadingJson;
+    setBusy(true);
     try {
-      const result = await downloadSignedDossierPdf(id, token);
+      const result =
+        format === "pdf"
+          ? await downloadSignedDossierPdf(id, token)
+          : await downloadSignedDossierJson(id, token);
       setDownloadedFile(result.filename);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 401) {
           logout();
           openAuthModal();
-          setDownloadError("Your Partner session expired. Sign in to download the signed PDF.");
-        } else if (err.status === 403) {
-          setDownloadError(err.message);
+          setDownloadError(`Your Partner session expired. Sign in to download the signed ${format.toUpperCase()}.`);
         } else {
           setDownloadError(err.message);
         }
       } else {
-        setDownloadError("Unable to download signed PDF. Check backend connectivity.");
+        setDownloadError(`Unable to download signed ${format.toUpperCase()}. Check backend connectivity.`);
       }
     } finally {
-      setDownloading(false);
+      setBusy(false);
     }
   }
 
@@ -195,19 +231,38 @@ export default function EngagementDossier() {
                   {!isAuthenticated ? (
                     <button type="button" className="button" onClick={openAuthModal}>
                       <Lock size={15} />
-                      <span>Sign In to Download Signed PDF</span>
+                      <span>Sign In to Download Signed Dossier</span>
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      className="button"
-                      disabled={downloading}
-                      onClick={handleDownloadPdf}
-                    >
-                      <Download size={15} />
-                      <span>{downloading ? "Generating PDF…" : "Download Signed PDF"}</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={downloadingPdf || downloadingJson}
+                        onClick={() => handleProtectedDownload("pdf")}
+                      >
+                        <Download size={15} />
+                        <span>{downloadingPdf ? "Generating PDF…" : "Download Signed PDF"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        disabled={downloadingPdf || downloadingJson}
+                        onClick={() => handleProtectedDownload("json")}
+                      >
+                        <FileJson size={15} />
+                        <span>{downloadingJson ? "Exporting Proof…" : "Download Signed Proof (.json)"}</span>
+                      </button>
+                    </>
                   )}
+                  <button
+                    type="button"
+                    className="subtle-button"
+                    onClick={() => window.print()}
+                  >
+                    <Printer size={14} />
+                    <span>Print</span>
+                  </button>
                   <Link to={`/engagements/${engagement.id}`} className="subtle-button">
                     <ArrowLeft size={14} />
                     <span>Back to Partner Desk</span>
@@ -218,6 +273,10 @@ export default function EngagementDossier() {
                   <button type="button" className="subtle-button" disabled>
                     <Lock size={14} />
                     <span>Download Signed PDF (Locked)</span>
+                  </button>
+                  <button type="button" className="subtle-button" disabled>
+                    <Lock size={14} />
+                    <span>Download Signed Proof (.json) (Locked)</span>
                   </button>
                   <Link to={`/engagements/${engagement.id}`} className="button">
                     <span>Review at Partner Judgment Gate</span>
@@ -307,7 +366,7 @@ export default function EngagementDossier() {
             {/* Control & Findings Matrix */}
             <section className="dossier-section">
               <h3>Control &amp; Findings Matrix</h3>
-              {detail.findings.length === 0 ? (
+              {activeFindings.length === 0 ? (
                 <p className="muted-cell">No accepted findings recorded for this engagement.</p>
               ) : (
                 <div className="matrix-scroll">
@@ -322,7 +381,7 @@ export default function EngagementDossier() {
                       </tr>
                     </thead>
                     <tbody>
-                      {detail.findings.map((f) => (
+                      {activeFindings.map((f) => (
                         <tr key={f.id}>
                           <td className="telemetry">{f.control_id ?? "—"}</td>
                           <td>{f.claim_text ?? "—"}</td>
@@ -350,11 +409,11 @@ export default function EngagementDossier() {
             {/* Verbatim Citations Record */}
             <section className="dossier-section">
               <h3>Verbatim Citations Record</h3>
-              {detail.findings.length === 0 ? (
+              {activeFindings.length === 0 ? (
                 <p className="muted-cell">No verbatim citations recorded.</p>
               ) : (
                 <div className="dossier-citations-stack">
-                  {detail.findings.map((f, idx) => {
+                  {activeFindings.map((f, idx) => {
                     const webCite = f.citations[0] ?? {};
                     const citeHref = safeExternalHref(f.source_url);
                     return (
@@ -465,6 +524,29 @@ export default function EngagementDossier() {
 
                   <dt>Audit Chain Head SHA-256</dt>
                   <dd className="telemetry">{engagement.audit_head ?? "N/A"}</dd>
+
+                  <dt>Client-Side Cryptographic Verification</dt>
+                  <dd>
+                    {cryptoCheck?.valid ? (
+                      <span className="status-pill pill-emerald crypto-verify-pill">
+                        <ShieldCheck size={13} />
+                        <span>
+                          CRYPTOGRAPHICALLY VERIFIED • {cryptoCheck.checkedCount} ENTRIES (
+                          {cryptoCheck.mode === "webcrypto-sha256"
+                            ? "WEB CRYPTO SHA-256"
+                            : "HASH LINKAGE"}
+                          )
+                        </span>
+                      </span>
+                    ) : cryptoCheck ? (
+                      <span className="status-pill pill-crimson crypto-verify-pill">
+                        <ShieldAlert size={13} />
+                        <span>CHAIN VERIFICATION FAILED: {cryptoCheck.failureReason}</span>
+                      </span>
+                    ) : (
+                      <span className="micro">Verifying SHA-256 chain…</span>
+                    )}
+                  </dd>
 
                   <dt>Authenticated Reviewer</dt>
                   <dd>

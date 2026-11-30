@@ -1,18 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  Activity,
   ArrowRight,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  FileCheck2,
+  Gauge,
+  Layers,
   Plus,
   RefreshCw,
   Search,
+  ShieldAlert,
   Sparkles,
+  WifiOff,
 } from "lucide-react";
 import WorkspaceShell, { type ConnectionState } from "../components/workspace/WorkspaceShell";
 import { ApiError, createEngagement, getFirmMetrics, listEngagements } from "../lib/api";
-import type { EngagementStatus, EngagementSummary, FirmMetricsResponse, QueueResponse } from "../types/kalki";
+import type {
+  EngagementStatus,
+  EngagementSummary,
+  FirmMetricsResponse,
+  QueueResponse,
+} from "../types/kalki";
 
 const PAGE_LIMIT = 20;
 
@@ -70,6 +81,23 @@ function formatTimestamp(iso: string): string {
   });
 }
 
+function vendorMonogram(name: string | null): string {
+  const cleaned = (name ?? "V").trim();
+  if (!cleaned) return "V";
+  const parts = cleaned.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase();
+}
+
+function riskToneClass(score: number | null): string {
+  if (score === null) return "risk-none";
+  if (score >= 70) return "risk-high";
+  if (score >= 30) return "risk-med";
+  return "risk-low";
+}
+
 function statusMeta(status: EngagementStatus): { label: string; tone: string; unsigned?: boolean } {
   if (NEEDS_REVIEW_STATUSES.has(status)) {
     return { label: "Partner Review", tone: "pill-amber" };
@@ -118,13 +146,23 @@ export default function Desk() {
     setConnState(state);
   }, []);
 
+  function handleCardMove(event: MouseEvent<HTMLElement>) {
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
     setLoading(true);
     setLoadError(null);
 
-    Promise.all([getFirmMetrics(controller.signal), listEngagements(PAGE_LIMIT, offset, controller.signal)])
+    Promise.all([
+      getFirmMetrics(controller.signal),
+      listEngagements(PAGE_LIMIT, offset, controller.signal),
+    ])
       .then(([m, q]) => {
         if (!active) return;
         setMetrics(m);
@@ -132,7 +170,9 @@ export default function Desk() {
       })
       .catch((err) => {
         if (!active || (err instanceof Error && err.name === "AbortError")) return;
-        setLoadError(err instanceof ApiError ? err.message : "Backend unavailable or still waking.");
+        setLoadError(
+          err instanceof ApiError ? err.message : "Backend unavailable or still waking."
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -184,6 +224,7 @@ export default function Desk() {
   const total = queue?.total ?? 0;
   const showingFrom = total === 0 ? 0 : offset + 1;
   const showingTo = Math.min(offset + (queue?.items.length ?? 0), total);
+  const pendingReviewCount = metrics?.pending_partner_review ?? 0;
 
   return (
     <WorkspaceShell
@@ -191,44 +232,84 @@ export default function Desk() {
       onRefresh={triggerRefresh}
       onHealthUpdate={handleHealthUpdate}
     >
-      <header className="desk-heading">
+      <header className="desk-heading desk-hero-bar">
         <div>
           <span className="eyebrow">THE HUMAN AUTHORITY LAYER</span>
           <h1>Partner Command Center</h1>
           <p>Live vendor audits, budget telemetry, and Managing Partner review queue.</p>
         </div>
-        <Link className="button" to="/desk/new">
-          <Plus size={16} />
-          <span>Commission Audit</span>
-        </Link>
+        <div className="desk-hero-actions">
+          <Link className="button desk-primary-cta" to="/desk/new">
+            <Plus size={16} />
+            <span>Commission Audit</span>
+          </Link>
+        </div>
       </header>
 
       <section className="desk-metrics-4" aria-label="Firm telemetry">
-        <div className="metric-card">
-          <span className="metric-label">Total Engagements</span>
+        <div className="metric-card" onMouseMove={handleCardMove}>
+          <div className="metric-card-top">
+            <span className="metric-label">Total Engagements</span>
+            <span className="metric-icon" aria-hidden="true">
+              <Layers size={15} />
+            </span>
+          </div>
           <strong>{metrics ? metrics.engagements : "—"}</strong>
           <small>Persisted vendor audits</small>
         </div>
-        <div className="metric-card">
-          <span className="metric-label">Awaiting Partner Review</span>
-          <strong className={metrics && metrics.pending_partner_review > 0 ? "gate" : ""}>
+
+        <div
+          className={`metric-card ${pendingReviewCount > 0 ? "metric-card-alert" : ""}`}
+          onMouseMove={handleCardMove}
+        >
+          <div className="metric-card-top">
+            <span className="metric-label">Awaiting Partner Review</span>
+            <span
+              className={`metric-icon ${pendingReviewCount > 0 ? "icon-amber" : ""}`}
+              aria-hidden="true"
+            >
+              <ShieldAlert size={15} />
+            </span>
+          </div>
+          <strong className={pendingReviewCount > 0 ? "gate" : ""}>
             {metrics ? metrics.pending_partner_review : "—"}
           </strong>
           <small>Paused at human authority gate</small>
         </div>
-        <div className="metric-card">
-          <span className="metric-label">Cited Findings</span>
+
+        <div className="metric-card" onMouseMove={handleCardMove}>
+          <div className="metric-card-top">
+            <span className="metric-label">Cited Findings</span>
+            <span className="metric-icon" aria-hidden="true">
+              <FileCheck2 size={15} />
+            </span>
+          </div>
           <strong>{metrics ? metrics.findings : "—"}</strong>
           <small>Verbatim evidence records</small>
         </div>
-        <div className="metric-card">
-          <span className="metric-label">Local Credits Reserved</span>
+
+        <div className="metric-card" onMouseMove={handleCardMove}>
+          <div className="metric-card-top">
+            <span className="metric-label">Local Credits Reserved</span>
+            <span className="metric-icon" aria-hidden="true">
+              <Gauge size={15} />
+            </span>
+          </div>
           <strong>{metrics ? `${metrics.credits_reserved} / 5,000` : "—"}</strong>
           <small>25-credit hard cap per engagement</small>
         </div>
       </section>
 
       <section className="queue-panel" aria-label="Live engagement queue">
+        <div className="queue-header-strip">
+          <div className="queue-title-block">
+            <Activity size={14} aria-hidden="true" />
+            <span className="micro">ENGAGEMENT DOCKET</span>
+            <span className="docket-count telemetry">{total}</span>
+          </div>
+          <span className="micro queue-cap-note">SORTED BY MOST RECENT</span>
+        </div>
+
         <div className="queue-controls">
           <label className="search-field queue-search">
             <Search size={15} />
@@ -243,13 +324,13 @@ export default function Desk() {
           <div className="filter-pills" role="group" aria-label="Filter by status">
             {(
               [
-                ["all", "All", summaryCounts.all],
-                ["review", "Needs Review", summaryCounts.review],
-                ["progress", "In Progress", summaryCounts.progress],
-                ["approved", "Approved", summaryCounts.approved],
-                ["other", "Other", summaryCounts.other],
+                ["all", "All", summaryCounts.all, ""],
+                ["review", "Needs Review", summaryCounts.review, "dot-amber"],
+                ["progress", "In Progress", summaryCounts.progress, "dot-silver"],
+                ["approved", "Approved", summaryCounts.approved, "dot-emerald"],
+                ["other", "Other", summaryCounts.other, ""],
               ] as const
-            ).map(([key, label, count]) => (
+            ).map(([key, label, count, dotClass]) => (
               <button
                 key={key}
                 type="button"
@@ -257,6 +338,7 @@ export default function Desk() {
                 className={`filter-pill ${filter === key ? "is-active" : ""}`}
                 onClick={() => setFilter(key)}
               >
+                {dotClass && <span className={`filter-dot ${dotClass}`} aria-hidden="true" />}
                 <span>{label}</span>
                 <span className="pill-count telemetry">{count}</span>
               </button>
@@ -277,6 +359,9 @@ export default function Desk() {
           </div>
         ) : loadError && !queue ? (
           <div className="queue-state-box" role="alert">
+            <div className="state-emblem state-offline" aria-hidden="true">
+              <WifiOff size={20} />
+            </div>
             <h3>Backend Unavailable</h3>
             <p>{loadError}</p>
             <button type="button" className="button small" onClick={triggerRefresh}>
@@ -286,6 +371,9 @@ export default function Desk() {
           </div>
         ) : total === 0 ? (
           <div className="queue-empty-box">
+            <div className="state-emblem" aria-hidden="true">
+              <Sparkles size={20} />
+            </div>
             <span className="micro">NO ENGAGEMENTS RECORDED</span>
             <h3>Ready for your first vendor due-diligence audit.</h3>
             <p>
@@ -315,7 +403,9 @@ export default function Desk() {
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="queue-state-box">
-            <Search size={20} />
+            <div className="state-emblem" aria-hidden="true">
+              <Search size={18} />
+            </div>
             <p>No engagements match the current search or filter.</p>
             <button
               type="button"
@@ -347,6 +437,7 @@ export default function Desk() {
                 <tbody>
                   {filteredItems.map((item) => {
                     const meta = statusMeta(item.status);
+                    const score = item.risk_score;
                     return (
                       <tr
                         key={item.id}
@@ -354,14 +445,21 @@ export default function Desk() {
                         onClick={() => navigate(`/engagements/${item.id}`)}
                       >
                         <td className="telemetry code-cell" data-label="Code">
-                          {item.code ?? item.id.slice(0, 8)}
+                          <span className="code-chip-inline">
+                            {item.code ?? item.id.slice(0, 8)}
+                          </span>
                         </td>
                         <td data-label="Vendor">
                           <div className="vendor-cell">
-                            <strong>{item.vendor_name ?? "Unnamed Vendor"}</strong>
-                            {item.framework && (
-                              <span className="framework-badge">{item.framework}</span>
-                            )}
+                            <span className="vendor-monogram" aria-hidden="true">
+                              {vendorMonogram(item.vendor_name)}
+                            </span>
+                            <div className="vendor-title-stack">
+                              <strong>{item.vendor_name ?? "Unnamed Vendor"}</strong>
+                              {item.framework && (
+                                <span className="framework-badge">{item.framework}</span>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td data-label="Status">
@@ -371,7 +469,19 @@ export default function Desk() {
                           </div>
                         </td>
                         <td className="telemetry" data-label="Risk Score">
-                          {item.risk_score !== null ? `${item.risk_score}/100` : "—"}
+                          <div className="risk-cell">
+                            <span className={riskToneClass(score)}>
+                              {score !== null ? `${score}/100` : "—"}
+                            </span>
+                            {score !== null && (
+                              <span className="risk-meter" aria-hidden="true">
+                                <span
+                                  className={`risk-meter-fill ${riskToneClass(score)}`}
+                                  style={{ width: `${Math.max(4, Math.min(100, score))}%` }}
+                                />
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="telemetry" data-label="Credits">
                           {item.credits_used} / 25
@@ -385,11 +495,11 @@ export default function Desk() {
                         <td className="action-cell">
                           <Link
                             to={`/engagements/${item.id}`}
-                            className="text-link inspect-link"
+                            className="inspect-pill-link"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <span>Inspect</span>
-                            <ArrowRight size={14} />
+                            <ArrowRight size={13} />
                           </Link>
                         </td>
                       </tr>

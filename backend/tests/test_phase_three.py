@@ -11,7 +11,7 @@ from app.models import engagements, findings
 from app.services.auth import issue_partner_token
 from app.services.olostep_gateway import OlostepGateway
 
-NOW = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
 
 
 def _settings(tmp_path, name="phase3.db", **extra):

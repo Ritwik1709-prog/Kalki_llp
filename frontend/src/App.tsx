@@ -7,6 +7,7 @@ import PartnerAuthModal from "./components/workspace/PartnerAuthModal";
 
 const DeskPage = lazy(() => import("./pages/Desk"));
 const NewEngagementPage = lazy(() => import("./pages/NewEngagement"));
+const EvalLabPage = lazy(() => import("./pages/EvalLab"));
 const EngagementDetailPage = lazy(() => import("./pages/EngagementDetail"));
 const EngagementDossierPage = lazy(() => import("./pages/EngagementDossier"));
 const IllustrationsPage = lazy(() => import("./pages/Illustrations"));
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/desk" element={<DeskPage />} />
             <Route path="/desk/new" element={<NewEngagementPage />} />
+            <Route path="/desk/evals" element={<EvalLabPage />} />
             <Route path="/engagements/:id" element={<EngagementDetailPage />} />
             <Route path="/engagements/:id/dossier" element={<EngagementDossierPage />} />
             <Route path="/illustrations" element={<IllustrationsPage />} />

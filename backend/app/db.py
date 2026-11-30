@@ -60,6 +60,10 @@ async def migrate(engine):
             from .migrations import phase_two
             await phase_two(conn)
             await conn.execute(text("INSERT INTO schema_migrations (version) VALUES (4)"))
+        if 5 not in versions:
+            from .migrations import phase_three_evals
+            await phase_three_evals(conn)
+            await conn.execute(text("INSERT INTO schema_migrations (version) VALUES (5)"))
 
 
 def session_factory(engine):

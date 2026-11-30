@@ -22,11 +22,13 @@ import { usePartnerAuth } from "../context/PartnerAuthContext";
 import {
   ApiError,
   getEngagementDetail,
+  launchEngagementRecheck,
   streamEngagement,
   submitPartnerDecision,
 } from "../lib/api";
 import { safeExternalHref, verifyAuditChain, type AuditChainVerification } from "../lib/audit";
 import type {
+  ClaimInput,
   DetailResponse,
   EngagementStatus,
   FindingRecord,
@@ -136,6 +138,11 @@ export default function EngagementDetail() {
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [staleConflict, setStaleConflict] = useState(false);
   const [showRevokePanel, setShowRevokePanel] = useState(false);
+  const [recheckReason, setRecheckReason] = useState("");
+  const [showClaimsEditor, setShowClaimsEditor] = useState(false);
+  const [editedClaims, setEditedClaims] = useState<ClaimInput[]>([]);
+  const [launchingRecheck, setLaunchingRecheck] = useState(false);
+  const [recheckError, setRecheckError] = useState<string | null>(null);
 
   const triggerRefresh = useCallback(() => {
     setRefreshTick((n) => n + 1);
@@ -157,6 +164,11 @@ export default function EngagementDetail() {
         setLiveStatus(data.engagement.status);
         setLiveCreditsDelta(0);
         setStaleConflict(false);
+        setEditedClaims(
+          Array.isArray(data.engagement.questionnaire_json)
+            ? data.engagement.questionnaire_json.map((c) => ({ ...c }))
+            : []
+        );
       })
       .catch((err) => {
         if (!active || (err instanceof Error && err.name === "AbortError")) return;
@@ -281,6 +293,24 @@ export default function EngagementDetail() {
     return detail.approval_gates[detail.approval_gates.length - 1];
   }, [detail]);
 
+  const { activeFindings, supersededFindings } = useMemo(() => {
+    if (!detail || !engagement) {
+      return { activeFindings: [] as FindingRecord[], supersededFindings: [] as FindingRecord[] };
+    }
+    const current: FindingRecord[] = [];
+    const older: FindingRecord[] = [];
+    for (const f of detail.findings) {
+      const rawVer = f.data?.engagement_version;
+      const ver = typeof rawVer === "number" ? rawVer : 1;
+      if (ver < engagement.version) {
+        older.push(f);
+      } else {
+        current.push(f);
+      }
+    }
+    return { activeFindings: current, supersededFindings: older };
+  }, [detail, engagement]);
+
   async function copyHash(key: string, value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -344,6 +374,198 @@ export default function EngagementDetail() {
     } finally {
       setSubmittingDecision(false);
     }
+  }
+
+  async function handleLaunchRecheck() {
+    if (!id || !engagement) return;
+    setRecheckError(null);
+
+    if (!isAuthenticated || !token) {
+      openAuthModal();
+      return;
+    }
+
+    const cleanedReason = recheckReason.trim();
+    if (cleanedReason.length < 5) {
+      setRecheckError("Provide a recheck reason (minimum 5 characters).");
+      return;
+    }
+
+    let questionnairePayload: ClaimInput[] | null = null;
+    if (showClaimsEditor && editedClaims.length > 0) {
+      const cleaned = editedClaims.map((c) => ({
+        control_id: c.control_id.trim(),
+        text: c.text.trim(),
+        source_url: c.source_url.trim(),
+      }));
+      if (cleaned.some((c) => !c.control_id || !c.text || !c.source_url)) {
+        setRecheckError("Every edited claim must include control ID, text, and source URL.");
+        return;
+      }
+      if (new Set(cleaned.map((c) => c.control_id)).size !== cleaned.length) {
+        setRecheckError("Control IDs must remain unique.");
+        return;
+      }
+      questionnairePayload = cleaned;
+    }
+
+    setLaunchingRecheck(true);
+    try {
+      await launchEngagementRecheck(
+        id,
+        {
+          recheck_reason: cleanedReason,
+          questionnaire: questionnairePayload,
+        },
+        token
+      );
+      setRecheckReason("");
+      setShowClaimsEditor(false);
+      setLiveStatus("DRAFT");
+      setActiveTab("trace");
+      triggerRefresh();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          logout();
+          openAuthModal();
+          setRecheckError("Your Partner session expired. Please sign in again.");
+        } else {
+          setRecheckError(err.message);
+        }
+      } else {
+        setRecheckError("Failed to launch version recheck. Check backend connectivity.");
+      }
+    } finally {
+      setLaunchingRecheck(false);
+    }
+  }
+
+  function renderFindingCard(finding: FindingRecord) {
+    const webCite = finding.citations[0] ?? {};
+    const qCite = finding.citations.find((c) =>
+      String(c.evidence_id ?? "").startsWith("questionnaire:")
+    );
+    const contentSha = String(webCite.content_sha256 ?? "");
+    const cacheSha = String(webCite.cache_key_sha256 ?? "");
+    const retrievedAt = String(webCite.retrieved_at ?? "");
+    const rationaleNote =
+      typeof finding.data?.rationale === "string" ? finding.data.rationale : null;
+    const citeHref = safeExternalHref(finding.source_url);
+    const findingVer =
+      typeof finding.data?.engagement_version === "number" ? finding.data.engagement_version : 1;
+
+    return (
+      <article key={finding.id} className="finding-card">
+        <header className="finding-card-header">
+          <div className="finding-id-group">
+            <code className="code-chip">{finding.control_id ?? "UNSPECIFIED"}</code>
+            <span className={`status-pill ${findingStatusTone(finding.status)}`}>
+              {finding.status ?? "UNVERIFIED"}
+            </span>
+            <span className={`status-pill ${severityTone(finding.severity)}`}>
+              {finding.severity}
+            </span>
+            <span className="framework-badge telemetry">v{findingVer}</span>
+          </div>
+          <div className="finding-meta-right telemetry">
+            {finding.confidence !== null && (
+              <span>{Math.round(finding.confidence * 100)}% CONFIDENCE</span>
+            )}
+            <span>GATE: {finding.partner_status ?? "PENDING"}</span>
+          </div>
+        </header>
+
+        <div className="finding-comparison-grid">
+          <div className="finding-pane">
+            <span className="micro">VENDOR QUESTIONNAIRE CLAIM</span>
+            <blockquote>{finding.claim_text ?? "No claim text recorded."}</blockquote>
+            {qCite && (
+              <span className="micro pane-footnote">
+                Source: {String(qCite.source_url ?? "Questionnaire")}
+              </span>
+            )}
+          </div>
+
+          <div
+            className={`finding-pane ${
+              finding.status === "CONTRADICTED" || finding.control_id === "EVIDENCE-INTEGRITY"
+                ? "pane-risk"
+                : finding.status === "VERIFIED"
+                  ? "pane-safe"
+                  : ""
+            }`}
+          >
+            <span className="micro">VERBATIM WEB EVIDENCE</span>
+            <blockquote>{finding.verbatim_quote ?? "No verbatim excerpt recorded."}</blockquote>
+            <div className="citation-meta-list">
+              <div>
+                <span className="micro">SOURCE URL</span>
+                {citeHref ? (
+                  <a href={citeHref} target="_blank" rel="noopener noreferrer" className="text-link">
+                    <code>{finding.source_url}</code>
+                  </a>
+                ) : (
+                  <code>{finding.source_url ?? "N/A"}</code>
+                )}
+              </div>
+              {retrievedAt && (
+                <div>
+                  <span className="micro">RETRIEVED AT</span>
+                  <code className="telemetry">{retrievedAt}</code>
+                </div>
+              )}
+              {contentSha && (
+                <div className="hash-copy-row">
+                  <span className="micro">CONTENT SHA-256</span>
+                  <code className="telemetry">{shortHash(contentSha)}</code>
+                  <button
+                    type="button"
+                    className="copy-mini-btn"
+                    onClick={() => copyHash(`c-${finding.id}`, contentSha)}
+                  >
+                    {copiedKey === `c-${finding.id}` ? <Check size={12} /> : <Copy size={12} />}
+                    <span>{copiedKey === `c-${finding.id}` ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              )}
+              {cacheSha && (
+                <div className="hash-copy-row">
+                  <span className="micro">CACHE KEY SHA-256</span>
+                  <code className="telemetry">{shortHash(cacheSha)}</code>
+                  <button
+                    type="button"
+                    className="copy-mini-btn"
+                    onClick={() => copyHash(`k-${finding.id}`, cacheSha)}
+                  >
+                    {copiedKey === `k-${finding.id}` ? <Check size={12} /> : <Copy size={12} />}
+                    <span>{copiedKey === `k-${finding.id}` ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {rationaleNote && (
+          <p className="finding-rationale">
+            <strong>Assessment rationale:</strong> {rationaleNote}
+          </p>
+        )}
+
+        {finding.redline_original && finding.redline_proposed && (
+          <div className="finding-redline">
+            <span className="micro">DRAFT REMEDIATION • REQUIRES PARTNER APPROVAL</span>
+            <p className="redline-del">
+              <del>{finding.redline_original}</del>
+            </p>
+            <p className="redline-ins">
+              <ins>{finding.redline_proposed}</ins>
+            </p>
+          </div>
+        )}
+      </article>
+    );
   }
 
   const targetHref = safeExternalHref(engagement?.target_url);
@@ -523,7 +745,7 @@ export default function EngagementDetail() {
               <div className="inspector-tabs detail-tabs" role="tablist">
                 {(
                   [
-                    ["findings", `Findings & Redlines (${detail.findings.length})`],
+                    ["findings", `Findings & Redlines (${activeFindings.length})`],
                     ["trace", `Live Trace (${liveSteps.length})`],
                     ["evidence", `Evidence Locker (${detail.evidence.length})`],
                     ["audit", `Audit Chain (${orderedAuditLogs.length})`],
@@ -544,160 +766,30 @@ export default function EngagementDetail() {
 
               {activeTab === "findings" && (
                 <div className="tab-panel-stack" role="tabpanel" aria-label="Findings and redlines">
-                  {detail.findings.length === 0 ? (
+                  {activeFindings.length === 0 ? (
                     <div className="queue-state-box">
                       <p>
                         {TERMINAL_STATUSES.has(effectiveStatus)
-                          ? "No accepted findings were recorded for this engagement. Inspect unresolved evidence gaps below."
+                          ? "No accepted findings were recorded for the active version. Inspect unresolved evidence gaps below."
                           : "Cross-examination is running. Cited findings will appear once verified against original evidence."}
                       </p>
                     </div>
                   ) : (
-                    detail.findings.map((finding) => {
-                      const webCite = finding.citations[0] ?? {};
-                      const qCite = finding.citations.find((c) =>
-                        String(c.evidence_id ?? "").startsWith("questionnaire:")
-                      );
-                      const contentSha = String(webCite.content_sha256 ?? "");
-                      const cacheSha = String(webCite.cache_key_sha256 ?? "");
-                      const retrievedAt = String(webCite.retrieved_at ?? "");
-                      const rationaleNote =
-                        typeof finding.data?.rationale === "string" ? finding.data.rationale : null;
-                      const citeHref = safeExternalHref(finding.source_url);
+                    activeFindings.map(renderFindingCard)
+                  )}
 
-                      return (
-                        <article key={finding.id} className="finding-card">
-                          <header className="finding-card-header">
-                            <div className="finding-id-group">
-                              <code className="code-chip">{finding.control_id ?? "UNSPECIFIED"}</code>
-                              <span className={`status-pill ${findingStatusTone(finding.status)}`}>
-                                {finding.status ?? "UNVERIFIED"}
-                              </span>
-                              <span className={`status-pill ${severityTone(finding.severity)}`}>
-                                {finding.severity}
-                              </span>
-                            </div>
-                            <div className="finding-meta-right telemetry">
-                              {finding.confidence !== null && (
-                                <span>{Math.round(finding.confidence * 100)}% CONFIDENCE</span>
-                              )}
-                              <span>GATE: {finding.partner_status ?? "PENDING"}</span>
-                            </div>
-                          </header>
-
-                          <div className="finding-comparison-grid">
-                            <div className="finding-pane">
-                              <span className="micro">VENDOR QUESTIONNAIRE CLAIM</span>
-                              <blockquote>{finding.claim_text ?? "No claim text recorded."}</blockquote>
-                              {qCite && (
-                                <span className="micro pane-footnote">
-                                  Source: {String(qCite.source_url ?? "Questionnaire")}
-                                </span>
-                              )}
-                            </div>
-
-                            <div
-                              className={`finding-pane ${
-                                finding.status === "CONTRADICTED" ||
-                                finding.control_id === "EVIDENCE-INTEGRITY"
-                                  ? "pane-risk"
-                                  : finding.status === "VERIFIED"
-                                    ? "pane-safe"
-                                    : ""
-                              }`}
-                            >
-                              <span className="micro">VERBATIM WEB EVIDENCE</span>
-                              <blockquote>
-                                {finding.verbatim_quote ?? "No verbatim excerpt recorded."}
-                              </blockquote>
-                              <div className="citation-meta-list">
-                                <div>
-                                  <span className="micro">SOURCE URL</span>
-                                  {citeHref ? (
-                                    <a
-                                      href={citeHref}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-link"
-                                    >
-                                      <code>{finding.source_url}</code>
-                                    </a>
-                                  ) : (
-                                    <code>{finding.source_url ?? "N/A"}</code>
-                                  )}
-                                </div>
-                                {retrievedAt && (
-                                  <div>
-                                    <span className="micro">RETRIEVED AT</span>
-                                    <code className="telemetry">{retrievedAt}</code>
-                                  </div>
-                                )}
-                                {contentSha && (
-                                  <div className="hash-copy-row">
-                                    <span className="micro">CONTENT SHA-256</span>
-                                    <code className="telemetry">{shortHash(contentSha)}</code>
-                                    <button
-                                      type="button"
-                                      className="copy-mini-btn"
-                                      onClick={() => copyHash(`c-${finding.id}`, contentSha)}
-                                    >
-                                      {copiedKey === `c-${finding.id}` ? (
-                                        <Check size={12} />
-                                      ) : (
-                                        <Copy size={12} />
-                                      )}
-                                      <span>
-                                        {copiedKey === `c-${finding.id}` ? "Copied" : "Copy"}
-                                      </span>
-                                    </button>
-                                  </div>
-                                )}
-                                {cacheSha && (
-                                  <div className="hash-copy-row">
-                                    <span className="micro">CACHE KEY SHA-256</span>
-                                    <code className="telemetry">{shortHash(cacheSha)}</code>
-                                    <button
-                                      type="button"
-                                      className="copy-mini-btn"
-                                      onClick={() => copyHash(`k-${finding.id}`, cacheSha)}
-                                    >
-                                      {copiedKey === `k-${finding.id}` ? (
-                                        <Check size={12} />
-                                      ) : (
-                                        <Copy size={12} />
-                                      )}
-                                      <span>
-                                        {copiedKey === `k-${finding.id}` ? "Copied" : "Copy"}
-                                      </span>
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {rationaleNote && (
-                            <p className="finding-rationale">
-                              <strong>Assessment rationale:</strong> {rationaleNote}
-                            </p>
-                          )}
-
-                          {finding.redline_original && finding.redline_proposed && (
-                            <div className="finding-redline">
-                              <span className="micro">
-                                DRAFT REMEDIATION • REQUIRES PARTNER APPROVAL
-                              </span>
-                              <p className="redline-del">
-                                <del>{finding.redline_original}</del>
-                              </p>
-                              <p className="redline-ins">
-                                <ins>{finding.redline_proposed}</ins>
-                              </p>
-                            </div>
-                          )}
-                        </article>
-                      );
-                    })
+                  {supersededFindings.length > 0 && (
+                    <details className="superseded-panel">
+                      <summary>
+                        <span>
+                          Superseded Prior-Version Findings ({supersededFindings.length})
+                        </span>
+                        <span className="micro">IMMUTABLE HISTORICAL RECORD</span>
+                      </summary>
+                      <div className="tab-panel-stack superseded-list">
+                        {supersededFindings.map(renderFindingCard)}
+                      </div>
+                    </details>
                   )}
 
                   {/* Unresolved Evidence Gaps Panel */}
@@ -890,7 +982,14 @@ export default function EngagementDetail() {
                     {chainCheck.status === "verified" ? (
                       <>
                         <ShieldCheck size={16} className="safe" />
-                        <span>HASH CHAIN CONTINUITY VERIFIED</span>
+                        <span>
+                          CRYPTOGRAPHICALLY VERIFIED • {chainCheck.checkedCount ?? orderedAuditLogs.length}{" "}
+                          ENTRIES (
+                          {chainCheck.mode === "webcrypto-sha256"
+                            ? "WEB CRYPTO SHA-256"
+                            : "HASH LINKAGE"}
+                          )
+                        </span>
                       </>
                     ) : chainCheck.status === "mismatch" ? (
                       <>
@@ -1223,6 +1322,98 @@ export default function EngagementDetail() {
                         <dt>RATIONALE</dt>
                         <dd>{latestGate.rationale ?? "—"}</dd>
                       </dl>
+                    )}
+
+                    {effectiveStatus === "RECHECK" && (
+                      <div className="recheck-launcher">
+                        <div className="recheck-launcher-head">
+                          <span className="micro">VERSION RECHECK LAUNCHER</span>
+                          <span className="telemetry">
+                            Target v{engagement.version} • {Math.max(0, 25 - engagement.credits_used)} /
+                            25 CR remaining
+                          </span>
+                        </div>
+
+                        {!isAuthenticated ? (
+                          <button type="button" className="button small" onClick={openAuthModal}>
+                            <Lock size={14} />
+                            <span>Sign In as Partner to Re-Run (v{engagement.version})</span>
+                          </button>
+                        ) : (
+                          <>
+                            <div className="form-field">
+                              <label htmlFor="launch-recheck-reason">RECHECK REASON (REQUIRED)</label>
+                              <textarea
+                                id="launch-recheck-reason"
+                                rows={2}
+                                maxLength={2000}
+                                placeholder="Describe updated vendor policy evidence or scope changes for this recheck..."
+                                value={recheckReason}
+                                onChange={(e) => setRecheckReason(e.target.value)}
+                              />
+                            </div>
+
+                            <button
+                              type="button"
+                              className="claims-toggle"
+                              aria-expanded={showClaimsEditor}
+                              onClick={() => setShowClaimsEditor((v) => !v)}
+                            >
+                              <span className="micro">
+                                EDIT CLAIMS BEFORE RE-RUN ({editedClaims.length})
+                              </span>
+                              <ChevronDown
+                                size={14}
+                                className={showClaimsEditor ? "chevron-open" : ""}
+                              />
+                            </button>
+
+                            {showClaimsEditor && (
+                              <div className="claims-editor-stack">
+                                {editedClaims.map((claim, idx) => (
+                                  <div key={`${claim.control_id}-${idx}`} className="claim-edit-row">
+                                    <code className="code-chip-inline">{claim.control_id}</code>
+                                    <textarea
+                                      rows={2}
+                                      value={claim.text}
+                                      aria-label={`Claim ${claim.control_id} text`}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setEditedClaims((prev) =>
+                                          prev.map((item, i) =>
+                                            i === idx ? { ...item, text: val } : item
+                                          )
+                                        );
+                                      }}
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {recheckError && (
+                              <div className="form-error-banner" role="alert">
+                                <AlertTriangle size={15} />
+                                <span>{recheckError}</span>
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              className="button gate-approve-btn"
+                              disabled={launchingRecheck}
+                              onClick={handleLaunchRecheck}
+                            >
+                              <RotateCcw size={15} />
+                              <span>
+                                {launchingRecheck
+                                  ? `Launching v${engagement.version}…`
+                                  : `Re-Run Investigation (v${engagement.version})`}
+                              </span>
+                            </button>
+                          </>
+                        )}
+                      </div>
                     )}
 
                     {detail.approval_gates.length > 0 && (

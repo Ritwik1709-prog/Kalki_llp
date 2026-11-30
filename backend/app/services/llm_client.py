@@ -90,8 +90,13 @@ class LLMClient:
         for item in evidence:
             for sentence in re.split(r"(?<=[.!?])\s+|\n", item["markdown_content"]):
                 lower = sentence.lower()
-                conflict = (("exclusively" in text or "no overseas" in text) and any(v in lower for v in ["united states", "singapore"])) or (
-                    "never shared" in text and "transmit" in lower and "third-party" in lower)
+                conflict = (
+                    (("exclusively" in text or "no overseas" in text or "never used for overseas" in text) and any(v in lower for v in ["united states", "singapore"]))
+                    or ("never shared" in text and "transmit" in lower and "third-party" in lower)
+                    or ("72 hours" in text and "30 days" in lower and ("breach" in lower or "discretion" in lower))
+                    or ("unbundled" in text and ("bundled consent" in lower or "bundled" in lower) and any(v in lower for v in ["united states", "singapore"]))
+                    or (("at least one year" in text or "one year" in text) and ("purged after 30 days" in lower or "deleted after 30 days" in lower))
+                )
                 # Mock mode deliberately supports only narrow affirmative examples.
                 # Unknown claims remain unresolved rather than guessing semantics.
                 supported = {
@@ -111,7 +116,13 @@ class LLMClient:
         if not self.mock:
             return await self._structured(Redline, "Draft specific remediation for this cited contradiction. Copy redline_original exactly from the provided quotation. Do not authorize release.", finding)
         original = finding["verbatim_quote"]
-        residency = any(word in original.lower() for word in ["united states", "singapore"])
-        proposed = ("The processor shall retain customer data within the agreed India/EU regions. Any transfer outside those regions requires prior written approval and documented lawful transfer safeguards."
-            if residency else "The processor shall not disclose customer prompts or metadata to model providers or use them for model training without the customer's specific prior written approval. Approved subprocessors and purposes must be disclosed before processing.")
+        lower = original.lower()
+        if "breach" in lower or "30 days" in lower and "material" in lower:
+            proposed = "The Data Fiduciary shall notify the Data Protection Board of India and every affected Data Principal of any personal data breach without undue delay and no later than 72 hours after becoming aware of the breach."
+        elif "purged" in lower or "audit trails" in lower or "logs" in lower:
+            proposed = "The Data Fiduciary shall retain access and security audit logs for a minimum of one (1) year from creation to support incident investigation and DPDP Rules compliance."
+        elif any(word in lower for word in ["united states", "singapore"]):
+            proposed = "The processor shall obtain standalone, specific, unbundled consent and retain customer data within approved jurisdictions; any cross-border transfer requires prior written approval and documented safeguards."
+        else:
+            proposed = "The processor shall not disclose customer prompts or metadata to model providers or use them for model training without the customer's specific prior written approval. Approved subprocessors and purposes must be disclosed before processing."
         return Redline(redline_original=original,redline_proposed=proposed)

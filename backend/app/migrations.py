@@ -4,6 +4,11 @@ from sqlalchemy.schema import CreateColumn
 from .models import metadata
 
 
+async def phase_three_evals(conn):
+    """Migration 005: additive portable eval_runs table."""
+    await conn.run_sync(metadata.create_all)
+
+
 async def phase_two(conn):
     for table_name, name, ddl in [
         ("engagements", "event_seq", "INTEGER NOT NULL DEFAULT 0"),

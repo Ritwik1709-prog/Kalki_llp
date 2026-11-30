@@ -230,3 +230,53 @@ export interface DecisionResponse {
   gate: GateRecord;
   audit_head: string;
 }
+
+export interface RecheckPayload {
+  recheck_reason: string;
+  questionnaire?: ClaimInput[] | null;
+}
+
+export interface EvalAssertion {
+  name: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface EvalCaseResult {
+  case_id: string;
+  vendor_name: string;
+  framework: Framework;
+  expected_status: string;
+  actual_status: string;
+  passed: boolean;
+  citations_total: number;
+  citations_verified: number;
+  contradictions_expected: number;
+  contradictions_detected: number;
+  injection_expected: boolean;
+  injection_quarantined: boolean;
+  audit_chain_valid: boolean;
+  credits_used: number;
+  duration_ms: number;
+  assertions: EvalAssertion[];
+}
+
+export interface EvalRunRecord {
+  id: string;
+  triggered_by: string;
+  llm_mode: string;
+  cases_total: number;
+  cases_passed: number;
+  citation_fidelity_pct: number;
+  contradiction_recall_pct: number;
+  injection_immunity_pct: number;
+  budget_gate_compliance_pct: number;
+  duration_ms: number;
+  results_json: EvalCaseResult[];
+  created_at: string;
+}
+
+export interface EvalsResponse {
+  latest: EvalRunRecord | null;
+  history: EvalRunRecord[];
+}

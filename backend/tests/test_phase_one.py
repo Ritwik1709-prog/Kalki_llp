@@ -15,7 +15,7 @@ from app.services.olostep_gateway import (
     OlostepGateway, ReplayMiss, BudgetExceeded, UnsafeURL, GatewayError,
     canonical_key, validate_live_url, prompt_safe_evidence, COSTS)
 
-NOW = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
 
 @pytest.fixture
 async def database(tmp_path):
@@ -228,7 +228,7 @@ async def test_atomic_migration_concurrent_startup(tmp_path):
     try:
         await asyncio.gather(*(migrate(engine) for engine in engines))
         async with engines[0].connect() as conn:
-            assert (await conn.execute(text("SELECT version FROM schema_migrations ORDER BY version"))).scalars().all() == [1,2,3,4]
+            assert (await conn.execute(text("SELECT version FROM schema_migrations ORDER BY version"))).scalars().all() == [1,2,3,4,5]
     finally:
         for engine in engines:
             await engine.dispose()

@@ -17,7 +17,7 @@ from app.services.llm_client import LLMClient,LLMError,Ranking,Analysis
 from app.services.olostep_gateway import OlostepGateway
 from app.agents.orchestrator import Orchestrator,exact_excerpt,scan_injection,CrossExamAgent,InvestigatorAgent
 
-NOW = datetime(2026,11,22,12,tzinfo=timezone.utc)
+NOW = datetime(2026,11,30,12,tzinfo=timezone.utc)
 
 def replay_factory(engine):
     return lambda settings,eid: OlostepGateway(engine,settings,eid,clock=lambda:NOW)

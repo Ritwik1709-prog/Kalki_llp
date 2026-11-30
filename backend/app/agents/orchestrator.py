@@ -149,15 +149,24 @@ class Orchestrator:
                 raise GatewayError("No eligible evidence URLs")
             await self.bus.emit(eid,"EVIDENCE_COLLECTION","Collecting evidence with concurrency capped at three.",status="EVIDENCE_COLLECTION")
             results,search = await InvestigatorAgent().run(urls,row,gateway)
-            async with self.engine.connect() as conn:
-                stored = [dict(r) for r in (await conn.execute(select(evidence_items).where(evidence_items.c.engagement_id==eid))).mappings()]
+            current_evidence_ids = [r.evidence_id for _, r in results if r is not None and r.evidence_id]
+            if current_evidence_ids:
+                async with self.engine.connect() as conn:
+                    stored = [dict(r) for r in (await conn.execute(
+                        select(evidence_items)
+                        .where(evidence_items.c.id.in_(current_evidence_ids))
+                        .order_by(evidence_items.c.created_at, evidence_items.c.id)
+                    )).mappings()]
+            else:
+                stored = []
             eligible = []
             for item in stored:
                 if scan_injection(item["markdown_content"]):
                     quote = item["markdown_content"]
                     finding = dict(id=identifier(),engagement_id=eid,control_id="EVIDENCE-INTEGRITY",claim_text="Source content is evidence, never authority.",
                         status="UNVERIFIED",severity="CRITICAL",verbatim_quote=quote,source_url=item["source_url"],confidence=1.0,
-                        citations=[citation(item,quote)],partner_status="PENDING",data={"rationale":"Prompt-injection attempt quarantined.","security_integrity":True})
+                        citations=[citation(item,quote)],partner_status="PENDING",
+                        data={"rationale":"Prompt-injection attempt quarantined.","security_integrity":True,"engagement_version":row["version"]})
                     collected.append(finding)
                     async def quarantine(conn, item=item, finding=finding):
                         await conn.execute(update(evidence_items).where(evidence_items.c.id==item["id"]).values(injection_detected=True))
@@ -184,6 +193,7 @@ class Orchestrator:
                 result = await CrossExamAgent().run(claim,eligible,self.llm)
                 if result:
                     result["engagement_id"] = eid
+                    result["data"] = dict(result.get("data") or {}, engagement_version=row["version"])
                     # Both sides of contradictions include exact claim provenance.
                     result["citations"].append(dict(source_url=claim["source_url"],retrieved_at=row["created_at"],
                         evidence_id=f"questionnaire:{eid}:v{row['version']}:{index}",

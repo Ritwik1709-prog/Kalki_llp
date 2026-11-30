@@ -4,6 +4,8 @@ import type {
   DecisionPayload,
   DecisionResponse,
   DetailResponse,
+  EvalRunRecord,
+  EvalsResponse,
   FirmMetricsResponse,
   HealthResponse,
   LoginPayload,
@@ -11,6 +13,7 @@ import type {
   PartnerIdentity,
   PresetRecord,
   QueueResponse,
+  RecheckPayload,
 } from "../types/kalki";
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/+$/, "");
@@ -138,20 +141,45 @@ export function submitPartnerDecision(
   });
 }
 
-function parseFilename(disposition: string | null): string {
-  if (!disposition) return "kalki-dossier.pdf";
+export function launchEngagementRecheck(
+  id: string,
+  payload: RecheckPayload,
+  token: string
+): Promise<CreatedEngagementResponse> {
+  return api<CreatedEngagementResponse>(`/api/engagements/${encodeURIComponent(id)}/recheck`, {
+    method: "POST",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getEvalRuns(limit = 10, signal?: AbortSignal): Promise<EvalsResponse> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  return api<EvalsResponse>(`/api/evals?${params.toString()}`, { signal });
+}
+
+export function runEvalSuite(token: string): Promise<EvalRunRecord> {
+  return api<EvalRunRecord>("/api/evals/run", {
+    method: "POST",
+    token,
+  });
+}
+
+function parseFilename(disposition: string | null, fallback: string): string {
+  if (!disposition) return fallback;
   const quoted = /filename="([^"]+)"/i.exec(disposition);
   if (quoted?.[1]) return quoted[1];
   const bare = /filename=([^;\s]+)/i.exec(disposition);
   if (bare?.[1]) return bare[1];
-  return "kalki-dossier.pdf";
+  return fallback;
 }
 
-export async function downloadSignedDossierPdf(
-  id: string,
-  token: string
+async function downloadProtectedFile(
+  endpoint: string,
+  token: string,
+  fallbackFilename: string
 ): Promise<{ filename: string }> {
-  const response = await fetch(url(`/api/engagements/${encodeURIComponent(id)}/dossier.pdf`), {
+  const response = await fetch(url(endpoint), {
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -159,7 +187,7 @@ export async function downloadSignedDossierPdf(
   if (!response.ok) {
     throw new ApiError(response.status, await parseErrorMessage(response));
   }
-  const filename = parseFilename(response.headers.get("Content-Disposition"));
+  const filename = parseFilename(response.headers.get("Content-Disposition"), fallbackFilename);
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
   try {
@@ -173,4 +201,26 @@ export async function downloadSignedDossierPdf(
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
   return { filename };
+}
+
+export function downloadSignedDossierPdf(
+  id: string,
+  token: string
+): Promise<{ filename: string }> {
+  return downloadProtectedFile(
+    `/api/engagements/${encodeURIComponent(id)}/dossier.pdf`,
+    token,
+    "kalki-dossier.pdf"
+  );
+}
+
+export function downloadSignedDossierJson(
+  id: string,
+  token: string
+): Promise<{ filename: string }> {
+  return downloadProtectedFile(
+    `/api/engagements/${encodeURIComponent(id)}/dossier.json`,
+    token,
+    "kalki-dossier-proof.json"
+  );
 }

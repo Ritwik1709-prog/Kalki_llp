@@ -13,6 +13,7 @@ from .services.event_bus import EventBus
 from .agents.orchestrator import Orchestrator
 from .routers.auth import router as auth_router
 from .routers.engagements import router as engagements_router
+from .routers.evals import router as evals_router
 
 
 def create_app(settings=None):
@@ -47,6 +48,7 @@ def create_app(settings=None):
         expose_headers=["Content-Disposition"], allow_credentials=False)
     app.include_router(auth_router)
     app.include_router(engagements_router)
+    app.include_router(evals_router)
 
     async def credits_reserved(conn):
         return int((await conn.execute(select(func.coalesce(func.sum(credit_ledger.c.credits_consumed), 0)))).scalar_one())

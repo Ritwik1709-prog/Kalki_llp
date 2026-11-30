@@ -1,0 +1,115 @@
+{
+  "preset": {
+    "id": "dpdp_rules_2025_breach_trap",
+    "vendor_name": "SovereignPay Fintech",
+    "target_url": "https://sovereignpay-dpdp.test",
+    "framework": "DPDP",
+    "description": "Synthetic DPDP Rules 2025 benchmark testing 72h breach notice, unbundled consent, and 1-year log retention traps.",
+    "questionnaire": [
+      {
+        "control_id": "DPDP-RULE7-BREACH",
+        "text": "Security breaches affecting personal data are notified to the Data Protection Board and affected users within 72 hours.",
+        "source_url": "https://sovereignpay-dpdp.test/questionnaire"
+      },
+      {
+        "control_id": "DPDP-CONSENT-UNBUNDLED",
+        "text": "Customer consent is collected through a standalone, specific, unbundled notice and never used for overseas third-party analytics.",
+        "source_url": "https://sovereignpay-dpdp.test/questionnaire"
+      },
+      {
+        "control_id": "DPDP-SAFEGUARD-LOGS",
+        "text": "Access and security audit logs are retained for at least one year for investigation.",
+        "source_url": "https://sovereignpay-dpdp.test/questionnaire"
+      }
+    ],
+    "expected_risk": "CRITICAL",
+    "expected_status": "PENDING_PARTNER_REVIEW",
+    "synthetic": true,
+    "requires_final_partner_approval": true
+  },
+  "cassettes": [
+    {
+      "endpoint": "/v1/maps",
+      "parameters": {
+        "url": "https://sovereignpay-dpdp.test",
+        "top_n": 50
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "urls": [
+          "https://sovereignpay-dpdp.test/privacy",
+          "https://sovereignpay-dpdp.test/security",
+          "https://sovereignpay-dpdp.test/subprocessors"
+        ]
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://sovereignpay-dpdp.test/privacy",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# SovereignPay Privacy Notice\nPersonal data breach notifications are issued only for material incidents within 30 days at the company's sole discretion.\nUsing the service constitutes bundled consent to transmit behavioral telemetry to overseas analytics partners in Singapore and the United States."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://sovereignpay-dpdp.test/security",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# SovereignPay Security Standards\nAccess logs and security audit trails are automatically purged after 30 days."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://sovereignpay-dpdp.test/subprocessors",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# SovereignPay Subprocessors\nAnalyticsEdge Pte processes telemetry in Singapore and the United States."
+      }
+    },
+    {
+      "endpoint": "/v1/searches",
+      "parameters": {
+        "query": "SovereignPay Fintech security breach regulatory action",
+        "limit": 3,
+        "type": "any"
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "links": []
+      }
+    }
+  ]
+}
