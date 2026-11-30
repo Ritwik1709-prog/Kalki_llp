@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
     database_url: str = "sqlite+aiosqlite:///./kalki_local.db"
+    database_ca_cert: str = ""
     olostep_mode: Literal["replay", "record", "live"] = "replay"
     olostep_api_key: SecretStr = SecretStr("")
     llm_api_key: SecretStr = SecretStr("")

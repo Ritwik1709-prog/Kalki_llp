@@ -1,3 +1,4 @@
+import ssl
 from sqlalchemy import text, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
@@ -5,14 +6,18 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from .models import metadata, engagements, olostep_cache, credit_ledger, findings, approval_gates, audit_logs
 
 
-def normalize_database_url(value):
+def normalize_database_url(value, ca_cert: str = ""):
     url = make_url(value)
     options = {"pool_pre_ping": True, "pool_recycle": 300}
     if url.drivername in {"postgres", "postgresql", "postgresql+asyncpg"}:
         url = url.set(drivername="postgresql+asyncpg").difference_update_query(["sslmode", "channel_binding"])
         options.update(pool_size=5, max_overflow=5)
         if url.host not in {None, "localhost", "127.0.0.1", "::1"}:
-            options["connect_args"] = {"ssl": True}
+            if ca_cert.strip():
+                ctx = ssl.create_default_context(cadata=ca_cert.replace("\\n", "\n"))
+                options["connect_args"] = {"ssl": ctx}
+            else:
+                options["connect_args"] = {"ssl": "require"}
     elif url.drivername in {"sqlite", "sqlite+aiosqlite"}:
         url = url.set(drivername="sqlite+aiosqlite")
     else:
@@ -21,7 +26,7 @@ def normalize_database_url(value):
 
 
 def build_engine(settings):
-    url, options = normalize_database_url(settings.database_url)
+    url, options = normalize_database_url(settings.database_url, settings.database_ca_cert)
     if (settings.render or settings.app_env == "production") and url.get_backend_name() != "postgresql":
         raise ValueError("Production requires PostgreSQL DATABASE_URL")
     engine = create_async_engine(url, hide_parameters=True, **options)

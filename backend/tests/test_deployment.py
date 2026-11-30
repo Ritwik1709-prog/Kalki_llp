@@ -1,4 +1,7 @@
 import asyncio
+from pathlib import Path
+import ssl
+import certifi
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect, text
@@ -11,19 +14,35 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.schema import CreateTable
 from sqlalchemy.dialects import postgresql
 
-@pytest.mark.parametrize("raw,driver,ssl", [
+@pytest.mark.parametrize("raw,driver,ssl_arg", [
  ("sqlite+aiosqlite:///:memory:", "sqlite+aiosqlite", False),
- ("postgresql://user:pass@ep-test.neon.tech/db?sslmode=require&channel_binding=require", "postgresql+asyncpg", True),
- ("postgres://user:pass@service.aivencloud.com:1234/db?sslmode=require", "postgresql+asyncpg", True),
+ ("postgresql://user:pass@ep-test.neon.tech/db?sslmode=require&channel_binding=require", "postgresql+asyncpg", "require"),
+ ("postgres://user:pass@service.aivencloud.com:1234/db?sslmode=require", "postgresql+asyncpg", "require"),
  ("postgresql://user:pass@localhost/db?sslmode=disable", "postgresql+asyncpg", False)])
-def test_urls(raw, driver, ssl):
+def test_urls(raw, driver, ssl_arg):
     url, options = normalize_database_url(raw)
     assert url.drivername == driver
     assert "sslmode" not in url.query and "channel_binding" not in url.query
-    assert options.get("connect_args", {}).get("ssl", False) == ssl
-    if ssl:
+    assert options.get("connect_args", {}).get("ssl", False) == ssl_arg
+    if ssl_arg:
         assert options["pool_size"] == options["max_overflow"] == 5
     assert options["pool_pre_ping"] and options["pool_recycle"] == 300
+
+
+def test_urls_with_custom_ca_cert():
+    bundle = Path(certifi.where()).read_text(encoding="utf-8")
+    end = bundle.index("-----END CERTIFICATE-----") + len("-----END CERTIFICATE-----")
+    start = bundle.rindex("-----BEGIN CERTIFICATE-----", 0, end)
+    pem = bundle[start:end]
+    escaped_pem = pem.replace("\n", "\\n")
+
+    for candidate in (pem, escaped_pem):
+        url, options = normalize_database_url(
+            "postgres://user:pass@service.aivencloud.com:1234/db?sslmode=require",
+            ca_cert=candidate,
+        )
+        assert url.drivername == "postgresql+asyncpg"
+        assert isinstance(options["connect_args"]["ssl"], ssl.SSLContext)
 
 async def test_migration_and_persistence(tmp_path):
     settings = Settings(database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}", render=False, app_env="test")
