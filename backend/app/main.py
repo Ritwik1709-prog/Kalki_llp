@@ -14,6 +14,7 @@ from .agents.orchestrator import Orchestrator
 from .routers.auth import router as auth_router
 from .routers.engagements import router as engagements_router
 from .routers.evals import router as evals_router
+from .routers.webhooks import router as webhooks_router
 
 
 def create_app(settings=None):
@@ -49,6 +50,7 @@ def create_app(settings=None):
     app.include_router(auth_router)
     app.include_router(engagements_router)
     app.include_router(evals_router)
+    app.include_router(webhooks_router)
 
     async def credits_reserved(conn):
         return int((await conn.execute(select(func.coalesce(func.sum(credit_ledger.c.credits_consumed), 0)))).scalar_one())

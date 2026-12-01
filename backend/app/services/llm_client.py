@@ -16,7 +16,7 @@ provided evidence IDs and URLs. Never infer certification or compliance from sil
 If evidence is insufficient, return UNVERIFIED. Redlines are drafts for human review."""
 
 class Ranking(StrictModel):
-    urls: list[str] = Field(max_length=5)
+    urls: list[str] = Field(max_length=12)
 
 class Analysis(StrictModel):
     status: FindingStatus
@@ -26,6 +26,15 @@ class Analysis(StrictModel):
     verbatim_quote: str | None
     confidence: float = Field(ge=0, le=1)
     rationale: str = Field(max_length=2000)
+
+class CloakingAssessment(StrictModel):
+    cloaking_detected: bool
+    discrepancy_summary: str = Field(max_length=1000)
+    primary_jurisdiction: str | None = None
+    primary_quote: str | None = None
+    divergent_jurisdiction: str | None = None
+    divergent_quote: str | None = None
+    confidence: float = Field(ge=0, le=1)
 
 class Redline(StrictModel):
     redline_original: str = Field(min_length=1, max_length=10000)
@@ -79,9 +88,48 @@ class LLMClient:
 
     async def rank_urls(self, urls):
         if self.mock:
-            paths = ("privacy", "security", "terms", "trust", "subprocessors")
-            return Ranking(urls=sorted(urls, key=lambda u: next((i for i,p in enumerate(paths) if p in urlsplit(u).path.lower()), 99))[:5])
-        return await self._structured(Ranking, "Rank at most five supplied compliance URLs. Return only URLs from the supplied list.", urls, fast=True)
+            paths = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
+            return Ranking(urls=sorted(urls, key=lambda u: next((i for i,p in enumerate(paths) if p in urlsplit(u).path.lower()), 99))[:12])
+        return await self._structured(Ranking, "Rank at most twelve supplied compliance URLs. Return only URLs from the supplied list.", urls, fast=True)
+
+    async def analyze_cloaking(self, regional_evidence):
+        if not self.mock:
+            return await self._structured(
+                CloakingAssessment,
+                "Compare verbatim regional privacy/compliance excerpts across jurisdictions (IN, GB, US). Flag geo-cloaking only when two jurisdictions make materially conflicting promises, citing exact verbatim sentences from both.",
+                regional_evidence,
+            )
+        strict_tokens = ("strictly stored", "never transferred", "never sold", "purged within 24 hours", "explicit opt-in", "zero third-party")
+        loose_tokens = ("transferred globally", "retained indefinitely", "third-party advertising", "sold to partners", "model training", "unlimited retention")
+        strict_hits = []
+        loose_hits = []
+        order = {"IN": 0, "GB": 1, "US": 2}
+        for item in sorted(regional_evidence, key=lambda x: order.get(x.get("jurisdiction") or "", 99)):
+            jur = item.get("jurisdiction")
+            for sentence in re.split(r"(?<=[.!?])\s+|\n", item.get("markdown_content") or ""):
+                s = sentence.strip()
+                low = s.lower()
+                if any(tok in low for tok in strict_tokens):
+                    strict_hits.append((jur, s))
+                if any(tok in low for tok in loose_tokens):
+                    loose_hits.append((jur, s))
+        for jur_a, q_a in strict_hits:
+            for jur_b, q_b in loose_hits:
+                if jur_a and jur_b and jur_a != jur_b:
+                    return CloakingAssessment(
+                        cloaking_detected=True,
+                        discrepancy_summary=f"Geo-cloaking detected: {jur_a} promises strict localization/deletion while {jur_b} permits global transfer or indefinite retention.",
+                        primary_jurisdiction=jur_a,
+                        primary_quote=q_a,
+                        divergent_jurisdiction=jur_b,
+                        divergent_quote=q_b,
+                        confidence=0.97,
+                    )
+        return CloakingAssessment(
+            cloaking_detected=False,
+            discrepancy_summary="Regional disclosures are materially consistent across tested jurisdictions.",
+            confidence=0.9,
+        )
 
     async def analyze(self, claim, evidence):
         if not self.mock:
@@ -117,8 +165,10 @@ class LLMClient:
             return await self._structured(Redline, "Draft specific remediation for this cited contradiction. Copy redline_original exactly from the provided quotation. Do not authorize release.", finding)
         original = finding["verbatim_quote"]
         lower = original.lower()
-        if "breach" in lower or "30 days" in lower and "material" in lower:
+        if "breach" in lower or ("30 days" in lower and "material" in lower):
             proposed = "The Data Fiduciary shall notify the Data Protection Board of India and every affected Data Principal of any personal data breach without undue delay and no later than 72 hours after becoming aware of the breach."
+        elif "indefinitely" in lower or "third-party advertising" in lower or "transferred globally" in lower:
+            proposed = "The vendor shall apply uniform data minimization, explicit consent, and 90-day retention ceilings across IN, GB, and US jurisdictions with zero unapproved third-party advertising transfers."
         elif "purged" in lower or "audit trails" in lower or "logs" in lower:
             proposed = "The Data Fiduciary shall retain access and security audit logs for a minimum of one (1) year from creation to support incident investigation and DPDP Rules compliance."
         elif any(word in lower for word in ["united states", "singapore"]):

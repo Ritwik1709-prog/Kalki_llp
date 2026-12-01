@@ -4,6 +4,44 @@ from sqlalchemy.schema import CreateColumn
 from .models import metadata
 
 
+async def phase_eight_uncapped_sentinel(conn):
+    """Migration 006: uncap engagement credits, add evidence geo/screenshot columns and policy_monitors."""
+    if conn.dialect.name == "postgresql":
+        for table_name, non_neg_check in [
+            ("engagements", "credits_used >= 0"),
+            ("credit_ledger", "credits_consumed >= 0"),
+        ]:
+            rows = (
+                await conn.execute(
+                    text(
+                        """
+                        SELECT c.conname, pg_get_constraintdef(c.oid) AS def
+                        FROM pg_constraint c
+                        JOIN pg_class t ON c.conrelid = t.oid
+                        WHERE t.relname = :table_name AND c.contype = 'c'
+                        """
+                    ),
+                    {"table_name": table_name},
+                )
+            ).mappings().all()
+            existing_defs = [row["def"] for row in rows]
+            for row in rows:
+                if "25" in (row["def"] or ""):
+                    conname = str(row["conname"]).replace('"', '""')
+                    await conn.execute(text(f'ALTER TABLE "{table_name}" DROP CONSTRAINT IF EXISTS "{conname}"'))
+            if not any(non_neg_check in (d or "") for d in existing_defs):
+                await conn.execute(text(f'ALTER TABLE "{table_name}" ADD CHECK ({non_neg_check})'))
+
+    evidence_columns = await conn.run_sync(lambda c: {x["name"] for x in inspect(c).get_columns("evidence_items")})
+    if "jurisdiction" not in evidence_columns:
+        await conn.execute(text("ALTER TABLE evidence_items ADD COLUMN jurisdiction VARCHAR(8) NOT NULL DEFAULT 'GLOBAL'"))
+    if "screenshot_url" not in evidence_columns:
+        await conn.execute(text("ALTER TABLE evidence_items ADD COLUMN screenshot_url TEXT"))
+
+    await conn.run_sync(metadata.create_all)
+    await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_policy_monitors_engagement ON policy_monitors (engagement_id)"))
+
+
 async def phase_three_evals(conn):
     """Migration 005: additive portable eval_runs table."""
     await conn.run_sync(metadata.create_all)

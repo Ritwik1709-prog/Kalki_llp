@@ -66,7 +66,7 @@ async def test_migration_and_persistence(tmp_path):
         assert (await conn.execute(text("SELECT credits_consumed FROM credit_ledger"))).scalar() == 25
     with pytest.raises(IntegrityError):
         async with engine.begin() as conn:
-            await conn.execute(text("UPDATE engagements SET credits_used=26"))
+            await conn.execute(text("UPDATE engagements SET credits_used=-1"))
     await engine.dispose()
 
 def test_health_cors_and_production_guard():

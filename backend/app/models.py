@@ -36,7 +36,7 @@ engagements = Table("engagements", metadata,
     Column("code", String, unique=True), Column("vendor_name", String), Column("target_url", Text),
     Column("framework", enum_type(Framework), CheckConstraint("framework IN ('DPDP','GDPR','SOC2')")),
     Column("questionnaire_json", JSON), Column("risk_score", Integer, CheckConstraint("risk_score BETWEEN 0 AND 100")),
-    Column("credits_used", Integer, CheckConstraint("credits_used BETWEEN 0 AND 25"), nullable=False, server_default="0"),
+    Column("credits_used", Integer, CheckConstraint("credits_used >= 0"), nullable=False, server_default="0"),
     Column("duration_ms", Integer), Column("event_seq", Integer, nullable=False, server_default="0"),
     Column("audit_head", String(64)), timestamp(), timestamp("updated_at"))
 
@@ -51,7 +51,10 @@ evidence_items = Table("evidence_items", metadata, id_column(), engagement_fk(),
     Column("markdown_content", Text, nullable=False), Column("content_sha256", String(64), nullable=False),
     Column("injection_detected", Boolean, nullable=False), Column("cache_hit", Boolean, nullable=False),
     Column("cache_key_sha256", String(64), nullable=False), Column("retrieved_at", String, nullable=False),
-    Column("provenance", String, nullable=False), timestamp())
+    Column("provenance", String, nullable=False),
+    Column("jurisdiction", String(8), nullable=False, default="GLOBAL", server_default="GLOBAL"),
+    Column("screenshot_url", Text),
+    timestamp())
 
 findings = Table("findings", metadata, id_column(), engagement_fk(),
     Column("severity", enum_type(Severity), nullable=False), Column("citations", JSON, nullable=False), Column("data", JSON),
@@ -81,10 +84,26 @@ olostep_cache = Table("olostep_cache", metadata,
 
 credit_ledger = Table("credit_ledger", metadata, id_column(), engagement_fk(),
     Column("endpoint", String, nullable=False),
-    Column("credits_consumed", Integer, CheckConstraint("credits_consumed BETWEEN 0 AND 25"), nullable=False),
+    Column("credits_consumed", Integer, CheckConstraint("credits_consumed >= 0"), nullable=False),
     Column("cache_hit", Boolean, nullable=False), Column("mode", String, nullable=False),
     Column("latency_ms", Integer), Column("status_code", Integer),
     Column("outcome", String, nullable=False, server_default="reserved"), timestamp())
+
+policy_monitors = Table("policy_monitors", metadata,
+    id_column(),
+    engagement_fk(),
+    Column("source_url", Text, nullable=False),
+    Column("jurisdiction", String(8), nullable=False, default="GLOBAL", server_default="GLOBAL"),
+    Column("provider_monitor_id", String, nullable=False),
+    Column("status", String(24), nullable=False, server_default="ACTIVE"),
+    Column("baseline_evidence_id", String, ForeignKey("evidence_items.id")),
+    Column("baseline_content_sha256", String(64), nullable=False),
+    Column("latest_content_sha256", String(64)),
+    Column("drift_summary", Text),
+    Column("provenance", String, nullable=False, server_default="synthetic"),
+    Column("last_checked_at", String),
+    Column("triggered_at", String),
+    timestamp())
 
 eval_runs = Table("eval_runs", metadata,
     id_column(),

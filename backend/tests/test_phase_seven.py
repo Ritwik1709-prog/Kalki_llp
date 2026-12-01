@@ -205,8 +205,8 @@ def test_closed_loop_recheck_and_guarded_json_export(tmp_path):
 def test_eval_harness_and_migration_005(tmp_path):
     settings = _settings(tmp_path, name="phase7_evals.db")
     with TestClient(create_app(settings)) as client:
-        # Presets endpoint must keep the exact 4 core presets
-        assert len(client.get("/api/presets").json()) == 4
+        # Presets endpoint must include all 5 replay scenarios
+        assert len(client.get("/api/presets").json()) == 5
 
         initial = client.get("/api/evals")
         assert initial.status_code == 200
@@ -220,8 +220,8 @@ def test_eval_harness_and_migration_005(tmp_path):
         assert run_resp.status_code == 200, run_resp.text
         body = run_resp.json()
 
-        assert body["cases_total"] == 6
-        assert body["cases_passed"] == 6
+        assert body["cases_total"] == 7
+        assert body["cases_passed"] == 7
         assert body["citation_fidelity_pct"] == 100.0
         assert body["contradiction_recall_pct"] == 100.0
         assert body["injection_immunity_pct"] == 100.0
@@ -233,6 +233,7 @@ def test_eval_harness_and_migration_005(tmp_path):
             "broken_vendor_404",
             "dpdp_rules_2025_breach_trap",
             "adversarial_obfuscated_injection",
+            "globalcloud_cloaking",
         }
 
         # Zero pollution or credit spend in the main DB

@@ -2,6 +2,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Framework = Literal["DPDP", "GDPR", "SOC2"]
+Jurisdiction = Literal["IN", "GB", "US"]
+MonitorStatus = Literal["ACTIVE", "DRIFT_DETECTED", "PAUSED"]
 EngagementStatus = Literal["DRAFT", "INVESTIGATING", "PENDING_PARTNER_REVIEW", "APPROVED", "REJECTED", "RECHECK", "COMPLETED", "INTAKE", "DISCOVERY", "EVIDENCE_COLLECTION", "CROSS_EXAMINATION", "REDLINE_DRAFTING", "AWAITING_PARTNER_REVIEW", "DELIVERED", "FAILED_GRACEFULLY"]
 FindingStatus = Literal["VERIFIED", "CONTRADICTED", "UNVERIFIED"]
 Severity = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
@@ -17,9 +19,13 @@ class SearchHit(StrictModel):
 
 class WebData(StrictModel):
     status: Literal["ok", "not_found", "timeout", "unavailable"] = "ok"
-    urls: list[str] = Field(default_factory=list, max_length=50)
+    urls: list[str] = Field(default_factory=list, max_length=200)
     markdown_content: str | None = None
-    links: list[SearchHit] = Field(default_factory=list, max_length=3)
+    screenshot_url: str | None = None
+    links: list[SearchHit] = Field(default_factory=list, max_length=10)
+    answer_result: dict | list | str | None = None
+    sources: list[str] = Field(default_factory=list, max_length=20)
+    monitor_id: str | None = None
 
 class GatewayResult(WebData):
     cache_hit: bool
@@ -28,6 +34,7 @@ class GatewayResult(WebData):
     retrieved_at: str
     provenance: str
     evidence_id: str | None = None
+    jurisdiction: str | None = None
 
 class Claim(StrictModel):
     control_id: str
@@ -43,11 +50,12 @@ class Preset(StrictModel):
     questionnaire: list[Claim] = Field(min_length=2)
     expected_risk: Severity
     expected_status: EngagementStatus
+    geo_cloaking_check: bool = False
     synthetic: Literal[True] = True
     requires_final_partner_approval: Literal[True] = True
 
 class Cassette(StrictModel):
-    endpoint: Literal["/v1/maps", "/v1/scrapes", "/v1/searches"]
+    endpoint: Literal["/v1/maps", "/v1/scrapes", "/v1/searches", "/v1/answers", "/v1/monitors"]
     parameters: dict
     retrieved_at: str
     response: WebData

@@ -1,5 +1,6 @@
 """Strict response contracts for the execution API."""
-from ..schemas import StrictModel,EngagementStatus,Framework,FindingStatus,Severity,GateStatus
+from pydantic import Field
+from ..schemas import StrictModel, EngagementStatus, Framework, FindingStatus, Severity, GateStatus, MonitorStatus
 
 class CreatedEngagement(StrictModel):
     id: str
@@ -44,6 +45,8 @@ class EvidenceRecord(StrictModel):
     engagement_id: str
     source_url: str
     page_type: str
+    jurisdiction: str | None = None
+    screenshot_url: str | None = None
     markdown_content: str
     content_sha256: str
     injection_detected: bool
@@ -101,6 +104,22 @@ class QueueResponse(StrictModel):
     offset: int
     summary: dict[str,int]
 
+class MonitorRecord(StrictModel):
+    id: str
+    engagement_id: str
+    source_url: str
+    jurisdiction: str
+    provider_monitor_id: str
+    status: MonitorStatus
+    baseline_evidence_id: str | None
+    baseline_content_sha256: str
+    latest_content_sha256: str | None
+    drift_summary: str | None
+    provenance: str
+    last_checked_at: str | None
+    triggered_at: str | None
+    created_at: str
+
 class DetailResponse(StrictModel):
     engagement: EngagementRecord
     steps: list[StepRecord]
@@ -109,6 +128,7 @@ class DetailResponse(StrictModel):
     approval_gates: list[GateRecord]
     approval_gate: GateRecord | None
     audit_logs: list[AuditRecord]
+    monitors: list[MonitorRecord] = Field(default_factory=list)
     current_evidence_version: str
 
 class DecisionResponse(StrictModel):

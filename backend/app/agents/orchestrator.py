@@ -11,7 +11,7 @@ from ..models import engagements, evidence_items, findings, approval_gates, iden
 from ..schemas import Claim
 from ..services.event_bus import TERMINAL
 from ..services.llm_client import LLMClient
-from ..services.olostep_gateway import OlostepGateway, GatewayError, injection_detected, url_host
+from ..services.olostep_gateway import OlostepGateway, GatewayError, ReplayMiss, injection_detected, url_host
 
 def exact_excerpt(quote, original):
     if not isinstance(quote, str) or not quote.strip():
@@ -45,32 +45,50 @@ class DiscoveryAgent:
         if mapped.status != "ok":
             raise GatewayError("Discovery unavailable")
         host = url_host(row["target_url"])
+        tokens = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
         candidates = []
         for url in mapped.urls:
-            if url_host(url) == host and any(path in urlsplit(url).path.lower() for path in ("privacy","security","terms","trust","subprocessors")):
+            if url_host(url) == host and any(path in urlsplit(url).path.lower() for path in tokens):
                 candidates.append(url)
         candidates = list(dict.fromkeys(candidates))[:50]
         ranked = await llm.rank_urls(candidates)
         # A model can only select from already-discovered, validated URLs.
-        return list(dict.fromkeys(url for url in ranked.urls if url in candidates))[:5], mapped
+        return list(dict.fromkeys(url for url in ranked.urls if url in candidates))[:12], mapped
 
 class InvestigatorAgent:
     async def run(self, urls, row, gateway):
-        semaphore = asyncio.Semaphore(3)
-        async def scrape(url):
+        semaphore = asyncio.Semaphore(5)
+        geo_enabled = bool((row.get("data") or {}).get("geo_cloaking_check"))
+        async def scrape(url, country=None, include_screenshot=False):
             async with semaphore:
                 try:
-                    return url, await gateway.scrape_url(url)
+                    return (url, country), await gateway.scrape_url(url, country=country, include_screenshot=include_screenshot)
                 except GatewayError:
-                    return url, None
+                    return (url, country), None
         async def search():
             try:
                 return await gateway.search_adverse_media(row["vendor_name"] + " security breach regulatory action")
             except GatewayError:
                 return None
-        # Await all children even during cancellation; no detached paid requests.
+        async def answer():
+            try:
+                return await gateway.ask_answer(
+                    f"Summarize documented regulatory fines, data breaches, or enforcement actions involving {row['vendor_name']}.",
+                    json_format={"regulatory_fines": "list", "data_breaches": "list", "enforcement_summary": "string"},
+                )
+            except ReplayMiss:
+                return "REPLAY_OMITTED"
+            except GatewayError:
+                return None
         tasks = [asyncio.create_task(scrape(url)) for url in urls]
+        geo_count = 0
+        if geo_enabled and urls:
+            primary_privacy = next((u for u in urls if "privacy" in urlsplit(u).path.lower()), urls[0])
+            for jur in ("IN", "GB", "US"):
+                tasks.append(asyncio.create_task(scrape(primary_privacy, country=jur, include_screenshot=True)))
+                geo_count += 1
         tasks.append(asyncio.create_task(search()))
+        tasks.append(asyncio.create_task(answer()))
         try:
             results = await asyncio.gather(*tasks)
         finally:
@@ -78,7 +96,10 @@ class InvestigatorAgent:
                 if not task.done():
                     task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-        return results[:-1], results[-1]
+        scrape_results = results[:len(urls) + geo_count]
+        search_result = results[-2]
+        answer_result = results[-1]
+        return scrape_results, search_result, answer_result
 
 class CrossExamAgent:
     async def run(self, claim, evidence, llm):
@@ -147,8 +168,8 @@ class Orchestrator:
             await self.bus.emit(eid,"DISCOVERY","Compliance URLs ranked.",payload={"urls":urls},credits_delta=mapped.credits_consumed)
             if not urls:
                 raise GatewayError("No eligible evidence URLs")
-            await self.bus.emit(eid,"EVIDENCE_COLLECTION","Collecting evidence with concurrency capped at three.",status="EVIDENCE_COLLECTION")
-            results,search = await InvestigatorAgent().run(urls,row,gateway)
+            await self.bus.emit(eid,"EVIDENCE_COLLECTION","Collecting evidence with bounded concurrency and regional captures.",status="EVIDENCE_COLLECTION")
+            results,search,answer_intel = await InvestigatorAgent().run(urls,row,gateway)
             current_evidence_ids = [r.evidence_id for _, r in results if r is not None and r.evidence_id]
             if current_evidence_ids:
                 async with self.engine.connect() as conn:
@@ -160,6 +181,7 @@ class Orchestrator:
             else:
                 stored = []
             eligible = []
+            regional_evidence = []
             for item in stored:
                 if scan_injection(item["markdown_content"]):
                     quote = item["markdown_content"]
@@ -175,11 +197,13 @@ class Orchestrator:
                         event_type="security_alert",payload={"evidence_id":item["id"],"severity":"CRITICAL"},mutate=quarantine)
                 else:
                     eligible.append(item)
-            for url,result in results:
+                    if item.get("jurisdiction") in {"IN", "GB", "US"}:
+                        regional_evidence.append(item)
+            for (url, jur), result in results:
                 if result is None or result.status != "ok":
-                    gaps.append({"source_url":url,"reason":"Evidence unavailable"})
+                    gaps.append({"source_url":url,"jurisdiction":jur,"reason":"Evidence unavailable"})
                 await self.bus.emit(eid,"EVIDENCE_COLLECTION","Evidence retrieval completed.",
-                    payload={"source_url":url,"status":result.status if result else "unavailable"},credits_delta=result.credits_consumed if result else 0)
+                    payload={"source_url":url,"jurisdiction":jur,"status":result.status if result else "unavailable","has_screenshot":bool(result and result.screenshot_url)},credits_delta=result.credits_consumed if result else 0)
             if search is None or search.status != "ok":
                 gaps.append({"reason":"Adverse-media search unavailable"})
             elif search.links:
@@ -188,7 +212,58 @@ class Orchestrator:
                 gaps.append({"reason":"Adverse-media leads require corroboration","leads":[h.model_dump() for h in search.links]})
             await self.bus.emit(eid,"EVIDENCE_COLLECTION","Bounded adverse-media check completed.",
                 payload={"status":search.status if search else "unavailable","leads":len(search.links) if search else 0},credits_delta=search.credits_consumed if search else 0)
+            regulatory_intel = None
+            if answer_intel != "REPLAY_OMITTED":
+                if answer_intel is not None and answer_intel.status == "ok":
+                    regulatory_intel = {
+                        "answer": answer_intel.answer_result,
+                        "sources": answer_intel.sources,
+                        "retrieved_at": answer_intel.retrieved_at,
+                        "cache_key_sha256": answer_intel.cache_key_sha256,
+                        "provenance": answer_intel.provenance,
+                    }
+                elif mode != "replay":
+                    gaps.append({"reason": "Structured regulatory intelligence unavailable"})
+                await self.bus.emit(eid,"EVIDENCE_COLLECTION","Structured regulatory intelligence check completed.",
+                    payload={"status": answer_intel.status if answer_intel else "unavailable"},
+                    credits_delta=answer_intel.credits_consumed if answer_intel else 0)
             await self.bus.emit(eid,"CROSS_EXAMINATION","Validating claims against eligible original evidence.",status="CROSS_EXAMINATION")
+            if len(regional_evidence) >= 2:
+                await self.bus.emit(eid,"CROSS_EXAMINATION","Comparing regional policy disclosures across IN, GB, and US.",
+                    payload={"jurisdictions": [r["jurisdiction"] for r in regional_evidence]})
+                cloaking = await self.llm.analyze_cloaking(regional_evidence)
+                if cloaking.cloaking_detected and cloaking.primary_jurisdiction and cloaking.divergent_jurisdiction:
+                    primary_item = next((r for r in regional_evidence if r["jurisdiction"] == cloaking.primary_jurisdiction), None)
+                    divergent_item = next((r for r in regional_evidence if r["jurisdiction"] == cloaking.divergent_jurisdiction), None)
+                    q1 = exact_excerpt(cloaking.primary_quote, primary_item["markdown_content"]) if primary_item else None
+                    q2 = exact_excerpt(cloaking.divergent_quote, divergent_item["markdown_content"]) if divergent_item else None
+                    if primary_item and divergent_item and q1 and q2:
+                        combined_quote = f"[{primary_item['jurisdiction']}] {q1}\n[{divergent_item['jurisdiction']}] {q2}"
+                        geo_finding = dict(
+                            id=identifier(),
+                            engagement_id=eid,
+                            control_id="GEO-CLOAKING",
+                            claim_text=f"Global privacy disclosures must be consistent across {primary_item['jurisdiction']} and {divergent_item['jurisdiction']}.",
+                            status="CONTRADICTED",
+                            severity="CRITICAL",
+                            verbatim_quote=combined_quote,
+                            source_url=divergent_item["source_url"],
+                            confidence=cloaking.confidence,
+                            citations=[citation(primary_item, q1), citation(divergent_item, q2)],
+                            partner_status="PENDING",
+                            data={
+                                "rationale": cloaking.discrepancy_summary,
+                                "engagement_version": row["version"],
+                                "geo_cloaking": True,
+                                "jurisdictions": [primary_item["jurisdiction"], divergent_item["jurisdiction"]],
+                            },
+                        )
+                        async def persist_geo(conn, geo_finding=geo_finding):
+                            await conn.execute(findings.insert().values(**geo_finding))
+                        await self.bus.emit(eid,"CROSS_EXAMINATION","CRITICAL geo-cloaking contradiction identified.",
+                            event_type="security_alert", payload={"control_id": "GEO-CLOAKING", "jurisdictions": geo_finding["data"]["jurisdictions"]},
+                            mutate=persist_geo)
+                        collected.append(geo_finding)
             for index,claim in enumerate(claims):
                 result = await CrossExamAgent().run(claim,eligible,self.llm)
                 if result:
@@ -210,7 +285,7 @@ class Orchestrator:
             risk = max(risk,30 if gaps else 0)
             review = any(f["severity"] in {"HIGH","CRITICAL"} or f.get("redline_proposed") for f in collected)
             terminal = "AWAITING_PARTNER_REVIEW" if review else "FAILED_GRACEFULLY" if gaps or any(f["severity"]!="LOW" for f in collected) else "DELIVERED"
-            await self._finish(eid,row,collected,gaps,risk,terminal,start)
+            await self._finish(eid,row,collected,gaps,risk,terminal,start,regulatory_intel=regulatory_intel)
         except asyncio.CancelledError:
             await self._fail(eid,row,collected,gaps,start,"Execution cancelled; evidence retained.")
             raise
@@ -227,7 +302,7 @@ class Orchestrator:
             # recovery handles the durable unfinished state when DB returns.
             pass
 
-    async def _finish(self,eid,row,collected,gaps,risk,status,start):
+    async def _finish(self,eid,row,collected,gaps,risk,status,start,*,regulatory_intel=None):
         async def persist(conn):
             for finding in collected:
                 if finding.get("redline_proposed"):
@@ -240,6 +315,8 @@ class Orchestrator:
                     partner_notes="Human decision required; no automatic approval."))
         data = dict(row["data"] or {}, unresolved=gaps, signed=False, release_authorized=False,
             delivery_kind="unsigned_analysis", llm_mode="mock" if self.llm.mock else "live")
+        if regulatory_intel is not None:
+            data["regulatory_intel"] = regulatory_intel
         await self.bus.emit(eid,status,"Analysis paused for Partner review." if status=="AWAITING_PARTNER_REVIEW" else "Unsigned analysis delivered." if status=="DELIVERED" else "Investigation incomplete; evidence gaps retained.",
             status=status,event_type="terminal",payload={"status":status,"risk_score":risk,"unresolved":len(gaps),"signed":False},
             values={"risk_score":risk,"duration_ms":int((time.monotonic()-start)*1000),"data":data},mutate=persist)

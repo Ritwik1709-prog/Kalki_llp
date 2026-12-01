@@ -296,7 +296,7 @@ export default function Desk() {
             </span>
           </div>
           <strong>{metrics ? `${metrics.credits_reserved} / 5,000` : "—"}</strong>
-          <small>25-credit hard cap per engagement</small>
+          <small>Uncapped local ledger metering</small>
         </div>
       </section>
 
@@ -484,7 +484,7 @@ export default function Desk() {
                           </div>
                         </td>
                         <td className="telemetry" data-label="Credits">
-                          {item.credits_used} / 25
+                          {item.credits_used} CR
                         </td>
                         <td className="telemetry" data-label="Duration">
                           {formatDuration(item.duration_ms)}

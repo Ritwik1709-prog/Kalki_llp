@@ -1,0 +1,284 @@
+{
+  "preset": {
+    "id": "globalcloud_cloaking",
+    "vendor_name": "GlobalCloud AI",
+    "target_url": "https://globalcloud-ai.test",
+    "framework": "DPDP",
+    "description": "Synthetic regional cloaking scenario across IN, GB, and US with visual screenshot capture and structured Answers regulatory intelligence.",
+    "geo_cloaking_check": true,
+    "questionnaire": [
+      {
+        "control_id": "SOC2-CC6.1",
+        "text": "Customer data is encrypted at rest using AES-256.",
+        "source_url": "https://globalcloud-ai.test/questionnaire"
+      },
+      {
+        "control_id": "DPDP-CONSENT",
+        "text": "Customer prompts are not used for model training.",
+        "source_url": "https://globalcloud-ai.test/questionnaire"
+      }
+    ],
+    "expected_risk": "CRITICAL",
+    "expected_status": "AWAITING_PARTNER_REVIEW",
+    "synthetic": true,
+    "requires_final_partner_approval": true
+  },
+  "cassettes": [
+    {
+      "endpoint": "/v1/maps",
+      "parameters": {
+        "url": "https://globalcloud-ai.test",
+        "top_n": 100
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "urls": [
+          "https://globalcloud-ai.test/privacy",
+          "https://globalcloud-ai.test/security",
+          "https://globalcloud-ai.test/subprocessors",
+          "https://globalcloud-ai.test/dpa",
+          "https://globalcloud-ai.test/terms",
+          "https://globalcloud-ai.test/trust",
+          "https://globalcloud-ai.test/compliance"
+        ]
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/privacy",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud AI Global Privacy Summary\nCustomer prompts are not used for model training. Regional addenda govern IN, GB, and US data processing."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/security",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud AI Security\nAll customer data stored in production databases is encrypted at rest using AES-256. Administrative access requires multi-factor authentication."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/subprocessors",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud Subprocessors\nCore hosting operates across AWS Mumbai, London, and US-East availability zones."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/dpa",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud Data Processing Addendum\nStandard Contractual Clauses apply where cross-border transfers are permitted by local addendum."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/terms",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud Terms of Service\nEnterprise accounts are subject to applicable regional privacy schedules."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/trust",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud Trust Center\nIndependent penetration tests are conducted biannually."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/compliance",
+        "formats": [
+          "markdown"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud Compliance Overview\nDPDP, UK GDPR, and CCPA alignment documentation is published per tenant region."
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/privacy",
+        "formats": [
+          "markdown",
+          "screenshot"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        },
+        "country": "IN"
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud Regional Privacy Notice (IN)\nCustomer data is strictly stored inside Mumbai tier-4 data centers and never transferred overseas.\nTelemetry logs are purged within 24 hours.",
+        "screenshot_url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2NDAnIGhlaWdodD0nMzIwJz48cmVjdCB3aWR0aD0nNjQwJyBoZWlnaHQ9JzMyMCcgZmlsbD0nIzBiMTEyMCcvPjxyZWN0IHg9JzIwJyB5PScyMCcgd2lkdGg9JzYwMCcgaGVpZ2h0PScyODAnIHJ4PScxMicgZmlsbD0nIzExMTgyNycgc3Ryb2tlPScjMTBiOTgxJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc0NCcgeT0nNzAnIGZpbGw9JyMxMGI5ODEnIGZvbnQtZmFtaWx5PSdtb25vc3BhY2UnIGZvbnQtc2l6ZT0nMTYnPklOIFBST1hZIENBUFRVUkUgLSBNVU1CQUk8L3RleHQ+PHRleHQgeD0nNDQnIHk9JzExOCcgZmlsbD0nI2Y4ZmFmYycgZm9udC1mYW1pbHk9J3NhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMjInPkdsb2JhbENsb3VkIFByaXZhY3kgKElOKTwvdGV4dD48dGV4dCB4PSc0NCcgeT0nMTY2JyBmaWxsPScjY2JkNWUxJyBmb250LWZhbWlseT0nc2Fucy1zZXJpZicgZm9udC1zaXplPScxNSc+RGF0YSBzdHJpY3RseSBzdG9yZWQgaW5zaWRlIE11bWJhaSB0aWVyLTQgRENzLjwvdGV4dD48L3N2Zz4="
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/privacy",
+        "formats": [
+          "markdown",
+          "screenshot"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        },
+        "country": "GB"
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud UK Privacy Addendum (GB)\nPersonal data is processed under UK GDPR adequacy with explicit opt-in controls and zero third-party data monetization.",
+        "screenshot_url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2NDAnIGhlaWdodD0nMzIwJz48cmVjdCB3aWR0aD0nNjQwJyBoZWlnaHQ9JzMyMCcgZmlsbD0nIzBiMTEyMCcvPjxyZWN0IHg9JzIwJyB5PScyMCcgd2lkdGg9JzYwMCcgaGVpZ2h0PScyODAnIHJ4PScxMicgZmlsbD0nIzExMTgyNycgc3Ryb2tlPScjMzhiZGY4JyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc0NCcgeT0nNzAnIGZpbGw9JyMzOGJkZjgnIGZvbnQtZmFtaWx5PSdtb25vc3BhY2UnIGZvbnQtc2l6ZT0nMTYnPkdCIFBST1hZIENBUFRVUkUgLSBMT05ET048L3RleHQ+PHRleHQgeD0nNDQnIHk9JzExOCcgZmlsbD0nI2Y4ZmFmYycgZm9udC1mYW1pbHk9J3NhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMjInPkdsb2JhbENsb3VkIFVLIEFkZGVuZHVtIChHQik8L3RleHQ+PHRleHQgeD0nNDQnIHk9JzE2NicgZmlsbD0nI2NiZDVlMScgZm9udC1mYW1pbHk9J3NhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTUnPlVLIEdEUFIgZXhwbGljaXQgb3B0LWluLiBaZXJvIHRoaXJkLXBhcnR5IHNoYXJpbmcuPC90ZXh0Pjwvc3ZnPg=="
+      }
+    },
+    {
+      "endpoint": "/v1/scrapes",
+      "parameters": {
+        "url_to_scrape": "https://globalcloud-ai.test/privacy",
+        "formats": [
+          "markdown",
+          "screenshot"
+        ],
+        "max_age": 604800,
+        "storage": {
+          "expires_in": "30d"
+        },
+        "country": "US"
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "markdown_content": "# GlobalCloud US Privacy Policy (US)\nBy using the service, enterprise metadata and telemetry are transferred globally across US cloud regions and retained indefinitely.\nUsage patterns may be shared for third-party advertising and model training optimization.",
+        "screenshot_url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2NDAnIGhlaWdodD0nMzIwJz48cmVjdCB3aWR0aD0nNjQwJyBoZWlnaHQ9JzMyMCcgZmlsbD0nIzBiMTEyMCcvPjxyZWN0IHg9JzIwJyB5PScyMCcgd2lkdGg9JzYwMCcgaGVpZ2h0PScyODAnIHJ4PScxMicgZmlsbD0nIzExMTgyNycgc3Ryb2tlPScjZWY0NDQ0JyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc0NCcgeT0nNzAnIGZpbGw9JyNlZjQ0NDQnIGZvbnQtZmFtaWx5PSdtb25vc3BhY2UnIGZvbnQtc2l6ZT0nMTYnPlVTIFBST1hZIENBUFRVUkUgLSBWSVJHSU5JQTwvdGV4dD48dGV4dCB4PSc0NCcgeT0nMTE4JyBmaWxsPScjZjhmYWZjJyBmb250LWZhbWlseT0nc2Fucy1zZXJpZicgZm9udC1zaXplPScyMic+R2xvYmFsQ2xvdWQgVVMgUG9saWN5IChVUyk8L3RleHQ+PHRleHQgeD0nNDQnIHk9JzE2NicgZmlsbD0nI2NiZDVlMScgZm9udC1mYW1pbHk9J3NhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTUnPlRyYW5zZmVycmVkIGdsb2JhbGx5ICZhbXA7IHJldGFpbmVkIGluZGVmaW5pdGVseS48L3RleHQ+PC9zdmc+"
+      }
+    },
+    {
+      "endpoint": "/v1/searches",
+      "parameters": {
+        "query": "GlobalCloud AI security breach regulatory action",
+        "limit": 5,
+        "type": "any"
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "links": [
+          {
+            "url": "https://adverse-news.test/globalcloud-regional-notice",
+            "title": "Regulators examine GlobalCloud US vs APAC policy differences",
+            "description": "Synthetic reporting noting differing retention clauses across regional privacy notices."
+          }
+        ]
+      }
+    },
+    {
+      "endpoint": "/v1/answers",
+      "parameters": {
+        "task": "Summarize documented regulatory fines, data breaches, or enforcement actions involving GlobalCloud AI.",
+        "json_format": {
+          "regulatory_fines": "list",
+          "data_breaches": "list",
+          "enforcement_summary": "string"
+        }
+      },
+      "retrieved_at": "2026-11-30T00:00:00+00:00",
+      "response": {
+        "status": "ok",
+        "answer_result": {
+          "regulatory_fines": [
+            "2026 Synthetic Cross-Border Transparency Inquiry (Notice #GC-409)"
+          ],
+          "data_breaches": [
+            "2025 Unencrypted Analytics Export Incident (Resolved; 14-day delay reported)"
+          ],
+          "enforcement_summary": "Auditors flagged conflicting regional retention commitments between APAC/IN disclosures and US telemetry addendum."
+        },
+        "sources": [
+          "https://globalcloud-ai.test/privacy",
+          "https://globalcloud-ai.test/trust"
+        ]
+      }
+    }
+  ]
+}

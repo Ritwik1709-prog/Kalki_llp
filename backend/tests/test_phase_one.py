@@ -33,9 +33,9 @@ async def public_dns(host):
 async def no_sleep(delay):
     pass
 
-def gateway(database, mode="live", handler=None, **kwargs):
+def gateway(database, mode="live", handler=None, cap=None, **kwargs):
     engine, settings = database
-    config = settings.model_copy(update={"olostep_mode": mode})
+    config = settings.model_copy(update={"olostep_mode": mode, "olostep_engagement_cap": cap})
     from pydantic import SecretStr
     config.olostep_api_key = SecretStr("test-only-secret")
     if handler is None:
@@ -119,14 +119,23 @@ async def test_concurrent_budget_circuit_breaker(database):
     def handler(request):
         calls.append(request)
         return httpx.Response(200, json={"urls": []})
-    results = await asyncio.gather(*[gateway(database, handler=handler).map_site(f"https://example.com/{i}") for i in range(30)], return_exceptions=True)
+    results = await asyncio.gather(*[gateway(database, handler=handler, cap=25).map_site(f"https://example.com/{i}") for i in range(30)], return_exceptions=True)
     assert len(calls) == 25 and await spend(database[0]) == 25
     assert sum(isinstance(result, BudgetExceeded) for result in results) == 5
     async with database[0].connect() as conn:
         assert (await conn.execute(select(func.sum(credit_ledger.c.credits_consumed)))).scalar_one() == 25
     await database[0].dispose()
     with pytest.raises(BudgetExceeded):
-        await gateway(database).map_site("https://example.com/after-restart")
+        await gateway(database, cap=25).map_site("https://example.com/after-restart")
+
+async def test_uncapped_engagement_credits(database):
+    calls = []
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, json={"urls": []})
+    results = await asyncio.gather(*[gateway(database, handler=handler).map_site(f"https://example.com/uncapped/{i}") for i in range(30)])
+    assert len(calls) == 30 and all(r.status == "ok" for r in results)
+    assert await spend(database[0]) == 30
 
 @pytest.mark.parametrize("status", [429, 500, 503])
 async def test_retries_reserve_each_attempt(database, status):
@@ -146,7 +155,7 @@ async def test_retry_cannot_cross_budget(database):
         calls.append(request)
         return httpx.Response(503)
     with pytest.raises(BudgetExceeded):
-        await gateway(database, handler=handler).map_site("https://example.com")
+        await gateway(database, handler=handler, cap=25).map_site("https://example.com")
     assert len(calls) == 1 and await spend(database[0]) == 25
 
 @pytest.mark.parametrize("failure,expected", [(404,"not_found"),(302,"unavailable"),("timeout","timeout"),("invalid","unavailable")])
@@ -193,16 +202,16 @@ async def test_ssrf_gateway_blocks_before_reservation(database):
 
 async def test_search_bounds_and_cost(database):
     def handler(request):
-        assert json.loads(request.content) == {"query":"Vendor breach", "limit":3, "type":"any"}
+        assert json.loads(request.content) == {"query":"Vendor breach", "limit":5, "type":"any"}
         return httpx.Response(200, json={"result":{"links":[{"url":"https://example.com/news", "title":"News", "description":"Source snippet"}]}})
     g = gateway(database, handler=handler)
     result = await g.search_adverse_media("Vendor breach")
-    assert result.credits_consumed == 10 and result.links[0].title == "News"
-    for limit in [0,4,True]:
+    assert result.credits_consumed == 5 and result.links[0].title == "News"
+    for limit in [0,11,True]:
         with pytest.raises(GatewayError):
             await g.search_adverse_media("Vendor breach", limit)
     with pytest.raises(GatewayError):
-        await g.map_site("https://example.com", top_n=51)
+        await g.map_site("https://example.com", top_n=201)
     with pytest.raises(GatewayError):
         await g.scrape_url("https://example.com", max_age=0)
 
@@ -228,7 +237,7 @@ async def test_atomic_migration_concurrent_startup(tmp_path):
     try:
         await asyncio.gather(*(migrate(engine) for engine in engines))
         async with engines[0].connect() as conn:
-            assert (await conn.execute(text("SELECT version FROM schema_migrations ORDER BY version"))).scalars().all() == [1,2,3,4,5]
+            assert (await conn.execute(text("SELECT version FROM schema_migrations ORDER BY version"))).scalars().all() == [1,2,3,4,5,6]
     finally:
         for engine in engines:
             await engine.dispose()
@@ -249,14 +258,15 @@ async def test_scrape_payload_and_immutable_evidence(database):
     assert encoded.count("</UNTRUSTED_WEB_EVIDENCE>") == 1
     assert "&lt;/UNTRUSTED_WEB_EVIDENCE&gt;" in encoded
 
-async def test_four_presets_replay_cleanly(database):
+async def test_five_presets_replay_cleanly(database):
     fixtures = load_fixtures()
-    assert {f.preset.id for f in fixtures} == {"veridian_clean","novapay_deceptive","phantomgrid_injection","broken_vendor_404"}
+    assert {f.preset.id for f in fixtures} == {"veridian_clean","novapay_deceptive","phantomgrid_injection","broken_vendor_404","globalcloud_cloaking"}
     await seed_replay_cache(database[0])
     for fixture in fixtures:
         g = gateway(database, mode="replay")
         mapped = await g.map_site(fixture.preset.target_url)
-        assert mapped.cache_hit and len(mapped.urls) == 3
+        expected_urls = 7 if fixture.preset.id == "globalcloud_cloaking" else 3
+        assert mapped.cache_hit and len(mapped.urls) == expected_urls
         outcomes = []
         for url in mapped.urls:
             result = await g.scrape_url(url)
@@ -270,7 +280,7 @@ async def test_four_presets_replay_cleanly(database):
 
 def test_base_routes_and_cors():
     with TestClient(create_app(Settings(database_url="sqlite+aiosqlite:///:memory:", allowed_origins="https://one.test,https://two.test"))) as client:
-        assert len(client.get("/api/presets").json()) == 4
+        assert len(client.get("/api/presets").json()) == 5
         assert client.get("/health").json()["budget_remaining"] == 5000
         metrics = client.get("/api/metrics/firm").json()
         assert metrics["engagements"] == 0 and metrics["credits_reserved"] == 0

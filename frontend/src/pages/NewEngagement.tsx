@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ChevronDown,
+  Globe,
   Info,
   Play,
   Plus,
@@ -116,6 +117,7 @@ export default function NewEngagement() {
   const [vendorName, setVendorName] = useState("");
   const [targetUrl, setTargetUrl] = useState("https://");
   const [framework, setFramework] = useState<Framework>("SOC2");
+  const [geoCloakingCheck, setGeoCloakingCheck] = useState(false);
   const [executionMode, setExecutionMode] = useState<OlostepMode>("replay");
   const [claims, setClaims] = useState<ClaimDraft[]>(() => [
     makeDraft(0, defaultClaimSource("https://"), "SOC2-CC6.1", ""),
@@ -250,6 +252,7 @@ export default function NewEngagement() {
       target_url: url,
       framework,
       questionnaire: preparedClaims,
+      geo_cloaking_check: geoCloakingCheck,
       ...(health?.olostep_mode === "live" ? { mode_override: executionMode } : {}),
     };
 
@@ -350,6 +353,12 @@ export default function NewEngagement() {
                       <div className="preset-badges">
                         <span className="framework-badge">{preset.framework}</span>
                         <span className="synthetic-badge">SYNTHETIC REPLAY</span>
+                        {preset.geo_cloaking_check && (
+                          <span className="status-pill pill-sky">
+                            <Globe size={11} />
+                            <span>GEO-CLOAKING AUDIT</span>
+                          </span>
+                        )}
                       </div>
                       <span className={`status-pill ${riskTone}`}>{preset.expected_risk}</span>
                     </div>
@@ -422,7 +431,7 @@ export default function NewEngagement() {
                   <div>
                     <label htmlFor="execution-mode-group">EXECUTION MODE</label>
                     <p className="micro">
-                      Live engagements reserve credits up to the enforced 25-credit hard cap.
+                      Live engagements meter every Olostep operation transparently on the local ledger.
                     </p>
                   </div>
                   <div id="execution-mode-group" className="segmented-group" role="group">
@@ -443,8 +452,7 @@ export default function NewEngagement() {
                   <div className="warning-banner" role="note">
                     <AlertTriangle size={15} />
                     <span>
-                      Live mode dispatches bounded web discovery and scraping against the target
-                      domain, capped at 25 credits.
+                      Live mode dispatches bounded web discovery (up to 12 URLs), structured Answers intel, and optional regional scraping.
                     </span>
                   </div>
                 )}
@@ -494,6 +502,26 @@ export default function NewEngagement() {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="geo-toggle-card">
+              <label className="geo-toggle-label">
+                <input
+                  type="checkbox"
+                  checked={geoCloakingCheck}
+                  onChange={(e) => setGeoCloakingCheck(e.target.checked)}
+                />
+                <div>
+                  <div className="geo-toggle-title">
+                    <Globe size={14} />
+                    <span>Geo-Cloaking Sweep (IN / GB / US + Visual Proof)</span>
+                  </div>
+                  <p className="micro">
+                    Scrape the vendor privacy policy from India, United Kingdom, and US residential
+                    proxies with visual screenshot captures to detect jurisdictional cloaking.
+                  </p>
+                </div>
+              </label>
             </div>
 
             <div className="claims-builder">

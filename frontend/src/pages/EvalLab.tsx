@@ -133,7 +133,7 @@ export default function EvalLab() {
       value: activeRun ? activeRun.budget_gate_compliance_pct : null,
       target: 100,
       targetText: "Target 100%",
-      detail: "<= 25 CR cap, unsigned block & verified SHA-256 chain",
+      detail: "Uncapped metered ledger, unsigned block & verified SHA-256 chain",
     },
   ];
 
@@ -145,7 +145,7 @@ export default function EvalLab() {
           <h1>Firm Evaluation Lab</h1>
           <p>
             Measured citation fidelity, contradiction recall, prompt-injection immunity, and gate
-            compliance across 6 isolated benchmark cases.
+            compliance across 7 isolated benchmark cases.
           </p>
         </div>
 

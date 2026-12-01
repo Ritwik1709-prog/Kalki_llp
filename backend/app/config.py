@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     database_ca_cert: str = ""
     olostep_mode: Literal["replay", "record", "live"] = "replay"
     olostep_api_key: SecretStr = SecretStr("")
+    olostep_engagement_cap: int | None = None
+    olostep_webhook_secret: SecretStr = SecretStr("")
     llm_api_key: SecretStr = SecretStr("")
     allowed_origins: str = "http://localhost:5173"
     allowed_origin_regex: str | None = None

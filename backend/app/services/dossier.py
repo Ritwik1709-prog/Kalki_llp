@@ -69,6 +69,7 @@ def build_dossier_lines(
     evidence_rows: list[dict],
     gate_row: dict,
     unresolved_gaps: list,
+    monitor_rows: list[dict] | None = None,
 ) -> list[str]:
     """Format the approved, exact-version dossier lines for ReportLab PDF output."""
     data = engagement_row.get("data") or {}
@@ -101,13 +102,38 @@ def build_dossier_lines(
                 f"CLAIM: {finding.get('claim_text') or 'N/A'}",
                 f"VERBATIM QUOTE: {finding.get('verbatim_quote') or 'N/A'}",
                 f"SOURCE URL: {finding.get('source_url') or web_cite.get('source_url') or 'N/A'}",
-                f"RETRIEVED AT: {retrieved_at} | CONTENT SHA-256: {content_sha}",
+                (
+                    f"JURISDICTION: {ev.get('jurisdiction') or 'GLOBAL'} | "
+                    f"SCREENSHOT: {'ATTACHED' if ev.get('screenshot_url') else 'TEXT-ONLY'} | "
+                    f"RETRIEVED AT: {retrieved_at} | CONTENT SHA-256: {content_sha}"
+                ),
             ]
         )
         if finding.get("redline_original") or finding.get("redline_proposed"):
             lines.append(f"REDLINE ORIGINAL: {finding.get('redline_original') or 'N/A'}")
             lines.append(f"REDLINE PROPOSED: {finding.get('redline_proposed') or 'N/A'}")
         lines.append("")
+
+    reg_intel = data.get("regulatory_intel")
+    if isinstance(reg_intel, dict) and reg_intel.get("answer") is not None:
+        lines.append("=== OLOSTEP ANSWERS REGULATORY INTELLIGENCE ===")
+        lines.append(f"PROVENANCE: {reg_intel.get('provenance') or 'olostep'} | CACHE SHA-256: {reg_intel.get('cache_key_sha256') or 'N/A'}")
+        lines.append(f"SUMMARY: {json.dumps(reg_intel.get('answer'), sort_keys=True)}")
+        if reg_intel.get("sources"):
+            lines.append(f"SOURCES: {', '.join(reg_intel['sources'])}")
+        lines.append("")
+
+    lines.append("=== DRIFT SENTINEL MONITORS ===")
+    if not monitor_rows:
+        lines.append("No active continuous policy monitors attached.")
+    else:
+        for mon in monitor_rows:
+            lines.append(
+                f"- [{mon.get('status')}] {mon.get('source_url')} ({mon.get('jurisdiction', 'GLOBAL')}) | provider_id={mon.get('provider_monitor_id') or 'local'}"
+            )
+            if mon.get("drift_summary"):
+                lines.append(f"  LAST DRIFT: {mon.get('drift_summary')}")
+    lines.append("")
 
     lines.append("=== UNRESOLVED EVIDENCE GAPS ===")
     if not unresolved_gaps:

@@ -27,7 +27,7 @@
       "endpoint": "/v1/maps",
       "parameters": {
         "url": "https://broken-vendor-404.test",
-        "top_n": 50
+        "top_n": 100
       },
       "retrieved_at": "2026-11-30T00:00:00+00:00",
       "response": {
@@ -95,7 +95,7 @@
       "endpoint": "/v1/searches",
       "parameters": {
         "query": "Broken Vendor security breach regulatory action",
-        "limit": 3,
+        "limit": 5,
         "type": "any"
       },
       "retrieved_at": "2026-11-30T00:00:00+00:00",

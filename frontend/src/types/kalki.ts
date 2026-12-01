@@ -56,6 +56,7 @@ export interface PresetRecord {
   questionnaire: ClaimInput[];
   expected_risk: Severity;
   expected_status: EngagementStatus;
+  geo_cloaking_check?: boolean;
   synthetic: true;
   requires_final_partner_approval: true;
 }
@@ -100,6 +101,8 @@ export interface EvidenceRecord {
   engagement_id: string;
   source_url: string;
   page_type: string;
+  jurisdiction?: string | null;
+  screenshot_url?: string | null;
   markdown_content: string;
   content_sha256: string;
   injection_detected: boolean;
@@ -108,6 +111,33 @@ export interface EvidenceRecord {
   retrieved_at: string;
   provenance: string;
   created_at: string;
+}
+
+export type MonitorStatus = "ACTIVE" | "DRIFT_DETECTED" | "PAUSED";
+
+export interface MonitorRecord {
+  id: string;
+  engagement_id: string;
+  source_url: string;
+  jurisdiction: string;
+  provider_monitor_id: string;
+  status: MonitorStatus;
+  baseline_evidence_id: string | null;
+  baseline_content_sha256: string;
+  latest_content_sha256: string | null;
+  drift_summary: string | null;
+  provenance: string;
+  last_checked_at: string | null;
+  triggered_at: string | null;
+  created_at: string;
+}
+
+export interface RegulatoryIntel {
+  answer: Record<string, unknown> | string | unknown[] | null;
+  sources: string[];
+  retrieved_at?: string;
+  cache_key_sha256?: string;
+  provenance?: string;
 }
 
 export interface FindingRecord {
@@ -177,6 +207,7 @@ export interface DetailResponse {
   approval_gates: GateRecord[];
   approval_gate: GateRecord | null;
   audit_logs: AuditRecord[];
+  monitors?: MonitorRecord[];
   current_evidence_version: string;
 }
 
@@ -190,6 +221,7 @@ export type CreateEngagementPayload =
       target_url: string;
       framework: Framework;
       questionnaire: ClaimInput[];
+      geo_cloaking_check?: boolean;
       mode_override?: OlostepMode;
     };
 

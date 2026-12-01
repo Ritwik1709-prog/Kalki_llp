@@ -9,13 +9,14 @@ from fastapi.responses import JSONResponse
 from pydantic import Field, model_validator, field_validator
 from sqlalchemy import select, func, update
 from ..schemas import StrictModel, Framework, Claim
-from ..models import engagements, agent_steps, evidence_items, findings, approval_gates, audit_logs, identifier, utcnow
+from ..models import engagements, agent_steps, evidence_items, findings, approval_gates, audit_logs, policy_monitors, identifier, utcnow
 from ..presets import load_fixtures
 from ..services.auth import PartnerIdentity, require_partner
 from ..services.dossier import build_dossier_lines, compute_evidence_version, filter_active_findings
-from ..services.olostep_gateway import url_host, UnsafeURL
+from ..services.drift import apply_policy_drift
+from ..services.olostep_gateway import OlostepGateway, GatewayError, ReplayMiss, url_host, UnsafeURL
 from ..streaming import pdf_response, sse_response
-from .responses import CreatedEngagement, QueueResponse, DetailResponse, DecisionResponse
+from .responses import CreatedEngagement, QueueResponse, DetailResponse, DecisionResponse, MonitorRecord
 
 router = APIRouter(prefix="/api/engagements", tags=["engagements"])
 
@@ -45,6 +46,7 @@ class CreateEngagement(StrictModel):
     target_url: str | None = Field(default=None,max_length=2048)
     framework: Framework | None = None
     questionnaire: list[Claim] | None = Field(default=None,min_length=1,max_length=30)
+    geo_cloaking_check: bool = False
     mode_override: Literal["replay","record","live"] | None = None
 
     @field_validator("framework",mode="before")
@@ -82,6 +84,18 @@ class LaunchRecheckRequest(StrictModel):
         if self.questionnaire is not None:
             _validate_claims(self.questionnaire)
         return self
+
+
+class ActivateMonitorsRequest(StrictModel):
+    frequency: Literal["hourly", "daily", "weekly"] = "daily"
+
+
+class SimulateDriftRequest(StrictModel):
+    diff_summary: str = Field(
+        default="Material policy modification detected: regional data retention and transfer clauses updated after Partner approval.",
+        min_length=5,
+        max_length=2000,
+    )
 
 
 class PartnerDecisionRequest(StrictModel):
@@ -136,10 +150,11 @@ async def create(body: CreateEngagement, request: Request):
     except UnsafeURL:
         raise HTTPException(422,"Invalid public vendor or claim URL") from None
     eid = identifier()
+    geo_cloaking = bool(preset.geo_cloaking_check) if preset is not None else bool(body.geo_cloaking_check)
     row = dict(id=eid,code=f"KLK-{datetime.now(timezone.utc).year}-{eid[:8].upper()}",vendor_name=name,
         target_url=url,framework=framework,questionnaire_json=[claim.model_dump() for claim in claims],status="DRAFT",
         data={"preset_id":body.preset_id,"synthetic":preset is not None,"mode":"replay" if preset else body.mode_override or settings.olostep_mode,
-              "signed":False,"release_authorized":False})
+              "geo_cloaking_check":geo_cloaking,"signed":False,"release_authorized":False})
     async with request.app.state.engine.begin() as conn:
         await conn.execute(engagements.insert().values(**row))
     _schedule_orchestration(request, eid)
@@ -175,7 +190,7 @@ async def detail(eid:str,request:Request):
     result = {"engagement":row}
     async with request.app.state.engine.connect() as conn:
         for key,table in [("steps",agent_steps),("evidence",evidence_items),("findings",findings),
-                          ("approval_gates",approval_gates),("audit_logs",audit_logs)]:
+                          ("approval_gates",approval_gates),("audit_logs",audit_logs),("monitors",policy_monitors)]:
             query = select(table).where(table.c.engagement_id==eid)
             if table is agent_steps:
                 query = query.order_by(table.c.sequence)
@@ -482,6 +497,168 @@ async def _authorize_signed_dossier(request: Request, eid: str):
     return row, active_findings, evidence_rows, gate, unresolved, live_evidence_version
 
 
+@router.post("/{eid}/monitors")
+async def activate_monitors(
+    eid: str,
+    body: ActivateMonitorsRequest,
+    request: Request,
+    partner: PartnerIdentity = Depends(require_partner),
+):
+    reviewer_label = f"{partner.name} <{partner.email}>"
+    async with request.app.state.engine.connect() as conn:
+        row_mapping = (await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().first()
+        if row_mapping is None:
+            raise HTTPException(404, "Engagement not found")
+        row = dict(row_mapping)
+        ev_rows = [
+            dict(r)
+            for r in (
+                await conn.execute(
+                    select(evidence_items)
+                    .where(evidence_items.c.engagement_id == eid)
+                    .order_by(evidence_items.c.created_at, evidence_items.c.id)
+                )
+            ).mappings()
+        ]
+        existing = [
+            dict(r)
+            for r in (
+                await conn.execute(
+                    select(policy_monitors).where(policy_monitors.c.engagement_id == eid)
+                )
+            ).mappings()
+        ]
+
+    if existing:
+        return {"monitors": existing, "audit_head": row.get("audit_head")}
+
+    priority = ("privacy", "security", "terms", "dpa", "trust")
+    distinct_ev: dict[str, dict] = {}
+    for ev in ev_rows:
+        u = ev.get("source_url")
+        if u and u not in distinct_ev:
+            distinct_ev[u] = ev
+    target_urls = sorted(
+        distinct_ev.keys(),
+        key=lambda u: next((i for i, p in enumerate(priority) if p in u.lower()), 99),
+    )[:3]
+    if not target_urls and row.get("target_url"):
+        target_urls = [row["target_url"]]
+    if not target_urls:
+        raise HTTPException(422, "No valid target URLs available for monitoring")
+
+    settings = request.app.state.settings
+    mode = (row.get("data") or {}).get("mode", settings.olostep_mode)
+    gw_settings = settings.model_copy(update={"olostep_mode": mode})
+    gateway = OlostepGateway(request.app.state.engine, gw_settings, eid)
+    webhook_url = f"{str(request.base_url).rstrip('/')}/api/webhooks/olostep/drift"
+
+    created_records: list[dict] = []
+    now = utcnow()
+    for target in target_urls:
+        base_ev = distinct_ev.get(target)
+        ext_id = None
+        provenance = "olostep"
+        if mode in {"live", "record"}:
+            try:
+                res = await gateway.create_monitor(target, webhook_url, frequency=body.frequency)
+                ext_id = res.monitor_id or f"mon_live_{identifier()[:10]}"
+                provenance = res.provenance
+            except GatewayError as exc:
+                raise HTTPException(502, str(exc)) from None
+        else:
+            try:
+                res = await gateway.create_monitor(target, webhook_url, frequency=body.frequency)
+                ext_id = res.monitor_id or f"mon_replay_{identifier()[:10]}"
+                provenance = res.provenance
+            except ReplayMiss:
+                ext_id = f"mon_replay_{identifier()[:10]}"
+                provenance = "synthetic"
+        created_records.append(
+            {
+                "id": identifier(),
+                "engagement_id": eid,
+                "source_url": target,
+                "jurisdiction": (base_ev or {}).get("jurisdiction") or "GLOBAL",
+                "provider_monitor_id": ext_id,
+                "status": "ACTIVE",
+                "baseline_evidence_id": (base_ev or {}).get("id"),
+                "baseline_content_sha256": (base_ev or {}).get("content_sha256")
+                or hashlib.sha256(target.encode("utf-8")).hexdigest(),
+                "latest_content_sha256": None,
+                "drift_summary": None,
+                "provenance": provenance,
+                "last_checked_at": now,
+                "triggered_at": None,
+                "created_at": now,
+            }
+        )
+
+    async with request.app.state.engine.begin() as conn:
+        for rec in created_records:
+            await conn.execute(policy_monitors.insert().values(**rec))
+        latest = dict((await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().one())
+        prev_hash = latest.get("audit_head") or ("0" * 64)
+        audit_event = {
+            "type": "drift_sentinel_activated",
+            "engagement_id": eid,
+            "reviewer": reviewer_label,
+            "frequency": body.frequency,
+            "targets": target_urls,
+            "activated_at": now,
+        }
+        entry_hash = hashlib.sha256(
+            (prev_hash + json.dumps(audit_event, sort_keys=True, separators=(",", ":"))).encode("utf-8")
+        ).hexdigest()
+        await conn.execute(
+            audit_logs.insert().values(
+                id=identifier(),
+                engagement_id=eid,
+                created_at=now,
+                actor=reviewer_label,
+                action="drift_sentinel_activated",
+                event=audit_event,
+                payload_json=audit_event,
+                prev_hash=prev_hash,
+                entry_hash=entry_hash,
+            )
+        )
+        await conn.execute(
+            update(engagements)
+            .where(engagements.c.id == eid)
+            .values(audit_head=entry_hash, updated_at=now)
+        )
+
+    return {"monitors": [MonitorRecord(**r).model_dump() for r in created_records], "audit_head": entry_hash}
+
+
+@router.post("/{eid}/monitors/{mid}/simulate-drift")
+async def simulate_drift(
+    eid: str,
+    mid: str,
+    body: SimulateDriftRequest,
+    request: Request,
+    partner: PartnerIdentity = Depends(require_partner),
+):
+    async with request.app.state.engine.begin() as conn:
+        mon = (
+            await conn.execute(
+                select(policy_monitors).where(
+                    policy_monitors.c.id == mid, policy_monitors.c.engagement_id == eid
+                )
+            )
+        ).mappings().first()
+        if mon is None:
+            raise HTTPException(404, "Monitor not found")
+        outcome = await apply_policy_drift(
+            conn,
+            dict(mon),
+            triggered_by=f"partner_simulation:{partner.email}",
+            diff_summary=body.diff_summary,
+        )
+    return {"status": "drift_simulated", **outcome}
+
+
 @router.get("/{eid}/dossier.pdf")
 async def export_dossier(
     eid: str,
@@ -489,8 +666,19 @@ async def export_dossier(
     _partner: PartnerIdentity = Depends(require_partner),
 ):
     row, active_findings, evidence_rows, gate, unresolved, _ = await _authorize_signed_dossier(request, eid)
+    async with request.app.state.engine.connect() as conn:
+        monitor_rows = [
+            dict(r)
+            for r in (
+                await conn.execute(
+                    select(policy_monitors)
+                    .where(policy_monitors.c.engagement_id == eid)
+                    .order_by(policy_monitors.c.created_at, policy_monitors.c.id)
+                )
+            ).mappings()
+        ]
     code = (row.get("code") or eid).replace('"', "")
-    lines = build_dossier_lines(row, active_findings, evidence_rows, gate, unresolved)
+    lines = build_dossier_lines(row, active_findings, evidence_rows, gate, unresolved, monitor_rows=monitor_rows)
     return pdf_response(lines, filename=f"kalki-{code}-v{row['version']}-signed.pdf")
 
 
@@ -509,6 +697,16 @@ async def export_dossier_json(
                     select(audit_logs)
                     .where(audit_logs.c.engagement_id == eid)
                     .order_by(audit_logs.c.created_at, audit_logs.c.id)
+                )
+            ).mappings()
+        ]
+        monitor_rows = [
+            dict(r)
+            for r in (
+                await conn.execute(
+                    select(policy_monitors)
+                    .where(policy_monitors.c.engagement_id == eid)
+                    .order_by(policy_monitors.c.created_at, policy_monitors.c.id)
                 )
             ).mappings()
         ]
@@ -537,6 +735,8 @@ async def export_dossier_json(
                 "id": ev["id"],
                 "source_url": ev["source_url"],
                 "page_type": ev["page_type"],
+                "jurisdiction": ev.get("jurisdiction"),
+                "screenshot_url": ev.get("screenshot_url"),
                 "content_sha256": ev["content_sha256"],
                 "cache_key_sha256": ev["cache_key_sha256"],
                 "retrieved_at": ev["retrieved_at"],
@@ -547,6 +747,8 @@ async def export_dossier_json(
             }
             for ev in evidence_rows
         ],
+        "regulatory_intel": data.get("regulatory_intel"),
+        "monitors": monitor_rows,
         "unresolved": unresolved,
         "approval_gate": gate,
         "signature_sha256": data.get("signature_sha256"),

@@ -10,6 +10,7 @@ import type {
   HealthResponse,
   LoginPayload,
   LoginResponse,
+  MonitorRecord,
   PartnerIdentity,
   PresetRecord,
   QueueResponse,
@@ -162,6 +163,43 @@ export function runEvalSuite(token: string): Promise<EvalRunRecord> {
   return api<EvalRunRecord>("/api/evals/run", {
     method: "POST",
     token,
+  });
+}
+
+export function activateMonitors(
+  id: string,
+  token: string,
+  frequency: "hourly" | "daily" | "weekly" = "daily"
+): Promise<{ monitors: MonitorRecord[]; audit_head: string }> {
+  return api<{ monitors: MonitorRecord[]; audit_head: string }>(
+    `/api/engagements/${encodeURIComponent(id)}/monitors`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ frequency }),
+    }
+  );
+}
+
+export function simulatePolicyDrift(
+  id: string,
+  monitorId: string,
+  token: string,
+  diffSummary?: string
+): Promise<{
+  status: string;
+  engagement_id: string;
+  monitor_id: string;
+  engagement_status: string;
+  version: number;
+  auto_revoked: boolean;
+  audit_head: string;
+  diff_summary: string;
+}> {
+  return api(`/api/engagements/${encodeURIComponent(id)}/monitors/${encodeURIComponent(monitorId)}/simulate-drift`, {
+    method: "POST",
+    token,
+    body: JSON.stringify(diffSummary ? { diff_summary: diffSummary } : {}),
   });
 }
 

@@ -9,6 +9,8 @@ def isolated_configuration(monkeypatch):
         "RENDER",
         "APP_ENV",
         "OLOSTEP_MODE",
+        "OLOSTEP_ENGAGEMENT_CAP",
+        "OLOSTEP_WEBHOOK_SECRET",
         "ALLOWED_ORIGINS",
         "ALLOWED_ORIGIN_REGEX",
         "OLOSTEP_API_KEY",

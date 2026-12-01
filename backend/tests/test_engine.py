@@ -212,7 +212,7 @@ def test_injection_scan(text):
 async def test_investigator_bounded_concurrency():
     active=maximum=searches=0
     class Gateway:
-        async def scrape_url(self,url):
+        async def scrape_url(self,url,country=None,include_screenshot=False):
             nonlocal active,maximum
             active+=1
             maximum=max(maximum,active)
@@ -223,8 +223,10 @@ async def test_investigator_bounded_concurrency():
             nonlocal searches
             searches+=1
             return SimpleNamespace(status="ok",links=[])
-    results,search=await InvestigatorAgent().run([f"https://example.com/{i}" for i in range(5)],{"vendor_name":"Vendor"},Gateway())
-    assert len(results)==5 and maximum==3 and searches==1
+        async def ask_answer(self,task,json_format=None):
+            return SimpleNamespace(status="ok",answer_result={},sources=[])
+    results,search,_=await InvestigatorAgent().run([f"https://example.com/{i}" for i in range(8)],{"vendor_name":"Vendor"},Gateway())
+    assert len(results)==8 and maximum==5 and searches==1
 
 async def test_quarantine_never_reaches_analyzer_and_failure_keeps_gate(engine):
     await seed_replay_cache(engine)

@@ -215,10 +215,15 @@ export default function EngagementDossier() {
                 <>
                   <Lock size={20} className="gate" />
                   <div>
-                    <strong>UNSIGNED • RELEASE BLOCKED</strong>
+                    <strong>
+                      {Boolean(data.auto_revoked)
+                        ? "AUTO-REVOKED BY DRIFT SENTINEL • RELEASE LOCKED"
+                        : "UNSIGNED • RELEASE BLOCKED"}
+                    </strong>
                     <span>
-                      Signed PDF export requires authenticated exact-version Managing Partner
-                      approval.
+                      {Boolean(data.auto_revoked)
+                        ? String(data.auto_revoke_reason ?? "Material post-approval policy drift detected; fresh Partner review required.")
+                        : "Signed PDF export requires authenticated exact-version Managing Partner approval."}
                     </span>
                   </div>
                 </>
@@ -344,7 +349,7 @@ export default function EngagementDossier() {
                 </div>
                 <div>
                   <dt>CREDITS RESERVED</dt>
-                  <dd className="telemetry">{engagement.credits_used} / 25</dd>
+                  <dd className="telemetry">{engagement.credits_used} CR</dd>
                 </div>
                 <div>
                   <dt>RISK SCORE</dt>
@@ -510,6 +515,37 @@ export default function EngagementDossier() {
                 </ul>
               )}
             </section>
+
+            {/* Continuous Drift Sentinel & Regulatory Intel */}
+            {((detail.monitors ?? []).length > 0 || Boolean(data.regulatory_intel)) && (
+              <section className="dossier-section">
+                <h3>Olostep Intelligence &amp; Drift Sentinel</h3>
+                {Boolean(data.regulatory_intel) && (
+                  <div className="dossier-intel-box">
+                    <strong>Regulatory &amp; Enforcement Intelligence (/v1/answers)</strong>
+                    <pre className="safe-pre">
+                      {JSON.stringify((data.regulatory_intel as { answer?: unknown }).answer ?? {}, null, 2)}
+                    </pre>
+                  </div>
+                )}
+                {(detail.monitors ?? []).length > 0 && (
+                  <ul className="gaps-list">
+                    {(detail.monitors ?? []).map((mon) => (
+                      <li key={mon.id}>
+                        <div className="gap-row-top">
+                          <span className={`status-pill ${mon.status === "DRIFT_DETECTED" ? "pill-crimson" : "pill-emerald"}`}>
+                            {mon.status}
+                          </span>
+                          <code>{mon.source_url}</code>
+                          <span className="micro">{mon.jurisdiction}</span>
+                        </div>
+                        {mon.drift_summary && <p>{mon.drift_summary}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
 
             {/* Cryptographic Managing Partner Sign-Off Block */}
             <section className="dossier-section">

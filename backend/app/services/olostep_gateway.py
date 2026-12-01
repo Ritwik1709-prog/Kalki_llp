@@ -18,11 +18,10 @@ from ..models import engagements, olostep_cache, credit_ledger, evidence_items, 
 from ..schemas import WebData, GatewayResult, SearchHit
 
 MAX_AGE = 604800
-CREDIT_CAP = 25
 API_BASE = "https://api.olostep.com"
-# Bounded standard operations only. Search reserves the larger documented example
-# charge (10), conservatively above the published 5-credit standard search price.
-COSTS = {"/v1/maps": 1, "/v1/scrapes": 1, "/v1/searches": 10}
+ALLOWED_JURISDICTIONS = {"IN", "GB", "US"}
+ALLOWED_FREQUENCIES = {"hourly", "daily", "weekly"}
+COSTS = {"/v1/maps": 1, "/v1/scrapes": 1, "/v1/searches": 5, "/v1/answers": 5, "/v1/monitors": 1}
 
 class GatewayError(Exception):
     """Fixed, secret-free public diagnostics only."""
@@ -77,6 +76,27 @@ async def validate_live_url(url, resolver=resolve_addresses):
     except (OSError, ValueError):
         raise UnsafeURL("Target DNS resolution is not public") from None
 
+def validate_screenshot_url(url, provenance):
+    if not isinstance(url, str) or not url or len(url) > 500_000:
+        raise UnsafeURL("Screenshot URL is invalid")
+    if url.startswith("data:image/svg+xml;base64,"):
+        if provenance != "synthetic":
+            raise UnsafeURL("Inline SVG screenshot is only permitted for synthetic replay fixtures")
+        return url
+    url_host(url)
+    return url
+
+
+def validate_webhook_url(url):
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or len(url) > 500 or any(c.isspace() for c in url):
+            raise ValueError
+        return url
+    except (ValueError, TypeError):
+        raise UnsafeURL("Webhook URL is not permitted") from None
+
+
 def prompt_safe_evidence(original):
     # Original remains untouched in evidence_items for exact quotation checks.
     return "<UNTRUSTED_WEB_EVIDENCE>" + html.escape(original, quote=True) + "</UNTRUSTED_WEB_EVIDENCE>"
@@ -99,9 +119,9 @@ class OlostepGateway:
         self.transport, self.resolver, self.sleep = transport, resolver, sleep
         self.clock = clock or (lambda: datetime.now(timezone.utc))
 
-    async def map_site(self, url, include_urls=None, top_n=50):
-        if type(top_n) is not int or not 1 <= top_n <= 50:
-            raise GatewayError("Map limit must be between 1 and 50")
+    async def map_site(self, url, include_urls=None, top_n=100):
+        if type(top_n) is not int or not 1 <= top_n <= 200:
+            raise GatewayError("Map limit must be between 1 and 200")
         if include_urls is not None and (not isinstance(include_urls, list) or len(include_urls) > 10 or
                 any(not isinstance(item, str) or len(item) > 200 for item in include_urls)):
             raise GatewayError("Invalid map URL filters")
@@ -110,28 +130,57 @@ class OlostepGateway:
             parameters["include_urls"] = include_urls
         return await self._request("/v1/maps", parameters, url)
 
-    async def scrape_url(self, url, max_age=MAX_AGE):
+    async def scrape_url(self, url, max_age=MAX_AGE, *, country=None, include_screenshot=False):
         if type(max_age) is not int or max_age != MAX_AGE:
             raise GatewayError("Scrapes require the seven-day cache policy")
-        return await self._request("/v1/scrapes", {"url_to_scrape": url, "formats": ["markdown"],
-            "max_age": MAX_AGE, "storage": {"expires_in": "30d"}}, url)
+        if country is not None and country not in ALLOWED_JURISDICTIONS:
+            raise GatewayError("Unsupported scrape jurisdiction")
+        formats = ["markdown", "screenshot"] if include_screenshot else ["markdown"]
+        parameters = {
+            "url_to_scrape": url,
+            "formats": formats,
+            "max_age": MAX_AGE,
+            "storage": {"expires_in": "30d"},
+        }
+        if country is not None:
+            parameters["country"] = country
+        return await self._request("/v1/scrapes", parameters, url, jurisdiction=country)
 
-    async def search_adverse_media(self, query, limit=3):
-        if not isinstance(query, str) or not query.strip() or len(query) > 500 or type(limit) is not int or not 1 <= limit <= 3:
+    async def search_adverse_media(self, query, limit=5):
+        if not isinstance(query, str) or not query.strip() or len(query) > 500 or type(limit) is not int or not 1 <= limit <= 10:
             raise GatewayError("Invalid bounded search")
         # No search-result content fetching, people search, or companies search.
         return await self._request("/v1/searches", {"query": query, "limit": limit, "type": "any"}, "")
+
+    async def ask_answer(self, task, json_format=None):
+        if not isinstance(task, str) or not task.strip() or len(task) > 2000:
+            raise GatewayError("Invalid Olostep Answers task")
+        if json_format is not None and not isinstance(json_format, dict):
+            raise GatewayError("Invalid json_format schema")
+        parameters = {"task": task}
+        if json_format is not None:
+            parameters["json_format"] = json_format
+        return await self._request("/v1/answers", parameters, "")
+
+    async def create_monitor(self, url, webhook_url, frequency="daily"):
+        validate_webhook_url(webhook_url)
+        if frequency not in ALLOWED_FREQUENCIES:
+            raise GatewayError("Unsupported monitor frequency")
+        return await self._request("/v1/monitors", {"url": url, "webhook_url": webhook_url, "frequency": frequency}, url)
 
     async def _reserve(self, endpoint, cost, cache_hit=False):
         if type(cost) is not int or cost < 0 or (not cache_hit and cost == 0):
             raise GatewayError("Unknown operation cost; dispatch blocked")
         entry_id = identifier()
+        cap = getattr(self.settings, "olostep_engagement_cap", None)
+        conditions = [engagements.c.id == self.engagement_id]
+        if cap is not None:
+            conditions.append(engagements.c.credits_used + cost <= cap)
         async with self.engine.begin() as conn:
-            changed = await conn.execute(update(engagements).where(
-                engagements.c.id == self.engagement_id, engagements.c.credits_used + cost <= CREDIT_CAP
-            ).values(credits_used=engagements.c.credits_used + cost, updated_at=utcnow()).returning(engagements.c.id))
+            changed = await conn.execute(update(engagements).where(*conditions).values(
+                credits_used=engagements.c.credits_used + cost, updated_at=utcnow()).returning(engagements.c.id))
             if changed.scalar_one_or_none() is None:
-                raise BudgetExceeded("Engagement missing or 25-credit cap exceeded")
+                raise BudgetExceeded("Engagement missing or credit cap exceeded")
             await conn.execute(credit_ledger.insert().values(id=entry_id, engagement_id=self.engagement_id,
                 endpoint=endpoint, credits_consumed=cost, cache_hit=cache_hit, mode=self.settings.olostep_mode,
                 outcome="cache_hit" if cache_hit else "reserved"))
@@ -143,21 +192,27 @@ class OlostepGateway:
             await conn.execute(update(credit_ledger).where(credit_ledger.c.id == entry_id).values(
                 outcome=outcome, status_code=status_code, latency_ms=max(0, int((time.monotonic()-start)*1000))))
 
-    async def _result(self, data, key, source, retrieved_at, provenance, cache_hit, credits):
+    async def _result(self, data, key, source, retrieved_at, provenance, cache_hit, credits, *, jurisdiction=None):
+        if data.screenshot_url is not None:
+            validate_screenshot_url(data.screenshot_url, provenance)
+        for src in data.sources:
+            url_host(src)
         evidence_id = None
         if data.status == "ok" and data.markdown_content is not None:
             evidence_id = identifier()
             async with self.engine.begin() as conn:
                 await conn.execute(evidence_items.insert().values(id=evidence_id, engagement_id=self.engagement_id,
                     source_url=source, page_type=urlsplit(source).path.strip("/") or "home",
+                    jurisdiction=jurisdiction or "GLOBAL", screenshot_url=data.screenshot_url,
                     markdown_content=data.markdown_content,
                     content_sha256=hashlib.sha256(data.markdown_content.encode()).hexdigest(),
                     injection_detected=injection_detected(data.markdown_content), cache_hit=cache_hit,
                     cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance))
         return GatewayResult(**data.model_dump(), cache_hit=cache_hit, credits_consumed=credits,
-            cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance, evidence_id=evidence_id)
+            cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance,
+            evidence_id=evidence_id, jurisdiction=jurisdiction)
 
-    async def _request(self, endpoint, parameters, source):
+    async def _request(self, endpoint, parameters, source, *, jurisdiction=None):
         if endpoint not in COSTS:
             raise GatewayError("Endpoint not permitted")
         if source:
@@ -173,7 +228,7 @@ class OlostepGateway:
                 allowed = self.settings.olostep_mode == "replay" or row["provenance"] != "synthetic"
                 if 0 <= age <= MAX_AGE and allowed:
                     await self._reserve(endpoint, 0, True)
-                    return await self._result(data, key, source, row["retrieved_at"], row["provenance"], True, 0)
+                    return await self._result(data, key, source, row["retrieved_at"], row["provenance"], True, 0, jurisdiction=jurisdiction)
             except (ValueError, TypeError, ValidationError):
                 pass
         if self.settings.olostep_mode == "replay":
@@ -218,7 +273,7 @@ class OlostepGateway:
             retrieved_at = self.clock().isoformat()
             async with self.engine.begin() as conn:
                 await store_cache(conn, key, endpoint, source, data.model_dump(), retrieved_at, "olostep")
-            return await self._result(data, key, source, retrieved_at, "olostep", False, credits)
+            return await self._result(data, key, source, retrieved_at, "olostep", False, credits, jurisdiction=jurisdiction)
         raise GatewayError("Bounded attempts exhausted")
 
     @staticmethod
@@ -233,10 +288,41 @@ class OlostepGateway:
                 url_host(url)
             return WebData(urls=urls)
         if endpoint == "/v1/scrapes":
-            markdown = body["result"]["markdown_content"]
+            res = body["result"]
+            markdown = res["markdown_content"]
             if not isinstance(markdown, str) or not markdown.strip():
                 raise ValueError
-            return WebData(markdown_content=markdown)
+            screenshot_url = res.get("screenshot_url")
+            if screenshot_url is not None:
+                if not isinstance(screenshot_url, str):
+                    raise ValueError
+                try:
+                    url_host(screenshot_url)
+                except UnsafeURL:
+                    raise ValueError from None
+            return WebData(markdown_content=markdown, screenshot_url=screenshot_url)
+        if endpoint == "/v1/answers":
+            res = body["result"]
+            ans = res.get("json_content") if res.get("json_content") is not None else res.get("markdown_content")
+            if ans is None:
+                raise ValueError
+            raw_sources = res.get("sources") or []
+            if not isinstance(raw_sources, list):
+                raise ValueError
+            sources = []
+            for item in raw_sources[:20]:
+                u = item if isinstance(item, str) else item["url"]
+                try:
+                    url_host(u)
+                except UnsafeURL:
+                    raise ValueError from None
+                sources.append(u)
+            return WebData(answer_result=ans, sources=sources)
+        if endpoint == "/v1/monitors":
+            mid = body.get("id") or (body.get("result") or {}).get("id")
+            if not isinstance(mid, str) or not mid.strip():
+                raise ValueError
+            return WebData(monitor_id=mid)
         links = body["result"]["links"]
         if not isinstance(links, list) or len(links) > parameters["limit"]:
             raise ValueError

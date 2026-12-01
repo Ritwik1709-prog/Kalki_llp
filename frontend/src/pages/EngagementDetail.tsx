@@ -8,21 +8,28 @@ import {
   CheckCircle2,
   ChevronDown,
   Copy,
+  Eye,
   FileText,
+  Globe,
   Lock,
+  Radar,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
+  X,
   XCircle,
+  Zap,
 } from "lucide-react";
 import WorkspaceShell from "../components/workspace/WorkspaceShell";
 import { usePartnerAuth } from "../context/PartnerAuthContext";
 import {
   ApiError,
+  activateMonitors,
   getEngagementDetail,
   launchEngagementRecheck,
+  simulatePolicyDrift,
   streamEngagement,
   submitPartnerDecision,
 } from "../lib/api";
@@ -32,6 +39,7 @@ import type {
   DetailResponse,
   EngagementStatus,
   FindingRecord,
+  RegulatoryIntel,
   StepRecord,
 } from "../types/kalki";
 
@@ -60,7 +68,15 @@ const PIPELINE_STAGES = [
   { key: "PARTNER_GATE", num: "06", label: "PARTNER GATE" },
 ] as const;
 
-type InspectorTab = "findings" | "trace" | "evidence" | "audit";
+type InspectorTab = "findings" | "trace" | "evidence" | "geo" | "audit";
+
+function safeImageSrc(src: string | null | undefined, provenance?: string): string | null {
+  if (!src) return null;
+  if (src.startsWith("data:image/svg+xml;base64,") && provenance === "synthetic") {
+    return src;
+  }
+  return safeExternalHref(src);
+}
 
 interface UnresolvedGap {
   control_id?: string;
@@ -143,6 +159,10 @@ export default function EngagementDetail() {
   const [editedClaims, setEditedClaims] = useState<ClaimInput[]>([]);
   const [launchingRecheck, setLaunchingRecheck] = useState(false);
   const [recheckError, setRecheckError] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ src: string; jurisdiction: string; url: string } | null>(null);
+  const [activatingMonitors, setActivatingMonitors] = useState(false);
+  const [simulatingDriftId, setSimulatingDriftId] = useState<string | null>(null);
+  const [monitorError, setMonitorError] = useState<string | null>(null);
 
   const triggerRefresh = useCallback(() => {
     setRefreshTick((n) => n + 1);
@@ -441,6 +461,57 @@ export default function EngagementDetail() {
     }
   }
 
+  async function handleActivateMonitors() {
+    if (!id) return;
+    setMonitorError(null);
+    if (!isAuthenticated || !token) {
+      openAuthModal();
+      return;
+    }
+    setActivatingMonitors(true);
+    try {
+      await activateMonitors(id, token, "daily");
+      triggerRefresh();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        logout();
+        openAuthModal();
+      } else {
+        setMonitorError(err instanceof ApiError ? err.message : "Failed to activate Drift Sentinel.");
+      }
+    } finally {
+      setActivatingMonitors(false);
+    }
+  }
+
+  async function handleSimulateDrift(monitorId: string) {
+    if (!id) return;
+    setMonitorError(null);
+    if (!isAuthenticated || !token) {
+      openAuthModal();
+      return;
+    }
+    setSimulatingDriftId(monitorId);
+    try {
+      await simulatePolicyDrift(
+        id,
+        monitorId,
+        token,
+        "Simulated live drift: vendor silently altered retention and cross-border subprocessor clause after Partner sign-off."
+      );
+      triggerRefresh();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        logout();
+        openAuthModal();
+      } else {
+        setMonitorError(err instanceof ApiError ? err.message : "Failed to simulate policy drift.");
+      }
+    } finally {
+      setSimulatingDriftId(null);
+    }
+  }
+
   function renderFindingCard(finding: FindingRecord) {
     const webCite = finding.citations[0] ?? {};
     const qCite = finding.citations.find((c) =>
@@ -569,8 +640,15 @@ export default function EngagementDetail() {
   }
 
   const targetHref = safeExternalHref(engagement?.target_url);
-  const displayedCredits = Math.min(25, (engagement?.credits_used ?? 0) + liveCreditsDelta);
+  const displayedCredits = (engagement?.credits_used ?? 0) + liveCreditsDelta;
   const activeStageIdx = stageIndexForStatus(effectiveStatus);
+  const regionalEvidence = (detail?.evidence ?? []).filter((ev) =>
+    ["IN", "GB", "US"].includes(ev.jurisdiction ?? "")
+  );
+  const geoFinding = activeFindings.find((f) => f.control_id === "GEO-CLOAKING");
+  const regulatoryIntel = (effectiveData.regulatory_intel as RegulatoryIntel | undefined) ?? null;
+  const autoRevoked = Boolean(effectiveData.auto_revoked);
+  const monitors = detail?.monitors ?? [];
 
   return (
     <WorkspaceShell breadcrumb="KALKI LLP / ENGAGEMENT INSPECTION" onRefresh={triggerRefresh}>
@@ -680,8 +758,8 @@ export default function EngagementDetail() {
 
             <div className="metric-card">
               <span className="metric-label">Credits Reserved</span>
-              <strong>{displayedCredits} / 25 CR</strong>
-              <small>Hard-capped per engagement</small>
+              <strong>{displayedCredits} CR</strong>
+              <small>Uncapped Olostep ledger</small>
             </div>
 
             <div className="metric-card">
@@ -739,7 +817,24 @@ export default function EngagementDetail() {
             </div>
           )}
 
-          {/* Main Forensic Grid: Left 4-Tab Workbench + Right Partner Judgment Gate */}
+          {/* Auto-Revocation Alert Banner */}
+          {autoRevoked && (
+            <div className="quarantine-banner drift-revoked-banner" role="alert">
+              <Radar size={20} />
+              <div>
+                <strong>PRIOR APPROVAL AUTO-REVOKED BY DRIFT SENTINEL</strong>
+                <p>
+                  {String(
+                    effectiveData.auto_revoke_reason ??
+                      "Continuous policy monitoring detected a material modification after Partner sign-off."
+                  )}{" "}
+                  (Revoked at {String(effectiveData.revoked_at ?? engagement.updated_at)})
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Main Forensic Grid: Left 5-Tab Workbench + Right Partner Judgment Gate */}
           <div className="detail-workbench-grid">
             <section className="forensic-column" aria-label="Forensic inspection workbench">
               <div className="inspector-tabs detail-tabs" role="tablist">
@@ -748,6 +843,7 @@ export default function EngagementDetail() {
                     ["findings", `Findings & Redlines (${activeFindings.length})`],
                     ["trace", `Live Trace (${liveSteps.length})`],
                     ["evidence", `Evidence Locker (${detail.evidence.length})`],
+                    ["geo", `Geo-Cloaking & Proof (${regionalEvidence.length})`],
                     ["audit", `Audit Chain (${orderedAuditLogs.length})`],
                   ] as const
                 ).map(([tabKey, label]) => (
@@ -766,6 +862,47 @@ export default function EngagementDetail() {
 
               {activeTab === "findings" && (
                 <div className="tab-panel-stack" role="tabpanel" aria-label="Findings and redlines">
+                  {regulatoryIntel && regulatoryIntel.answer && (
+                    <section className="intel-card" aria-label="Structured regulatory intelligence">
+                      <header className="intel-card-head">
+                        <div className="intel-title-row">
+                          <Zap size={15} className="accent-ink" />
+                          <strong>Structured Regulatory Intelligence</strong>
+                          <span className="framework-badge">/v1/answers</span>
+                        </div>
+                        <span className="micro telemetry">
+                          {(regulatoryIntel.provenance ?? "olostep").toUpperCase()}
+                        </span>
+                      </header>
+                      <pre className="safe-pre">
+                        {typeof regulatoryIntel.answer === "string"
+                          ? regulatoryIntel.answer
+                          : JSON.stringify(regulatoryIntel.answer, null, 2)}
+                      </pre>
+                      {Array.isArray(regulatoryIntel.sources) && regulatoryIntel.sources.length > 0 && (
+                        <div className="intel-sources">
+                          <span className="micro">SOURCES:</span>
+                          {regulatoryIntel.sources.map((src) => {
+                            const href = safeExternalHref(src);
+                            return href ? (
+                              <a
+                                key={src}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-link"
+                              >
+                                <code>{src}</code>
+                              </a>
+                            ) : (
+                              <code key={src}>{src}</code>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
+                  )}
+
                   {activeFindings.length === 0 ? (
                     <div className="queue-state-box">
                       <p>
@@ -931,6 +1068,9 @@ export default function EngagementDetail() {
                               )}
                               <div className="evidence-badges">
                                 <span className="framework-badge">{ev.page_type}</span>
+                                {ev.jurisdiction && (
+                                  <span className="status-pill pill-sky">{ev.jurisdiction} PROXY</span>
+                                )}
                                 <span className="framework-badge">{ev.provenance}</span>
                                 <span className={`status-pill ${ev.cache_hit ? "pill-emerald" : "pill-amber"}`}>
                                   {ev.cache_hit ? "CACHE HIT • 0 CR" : "LIVE FETCH"}
@@ -964,6 +1104,73 @@ export default function EngagementDetail() {
                         </article>
                       );
                     })
+                  )}
+                </div>
+              )}
+
+              {activeTab === "geo" && (
+                <div className="tab-panel-stack" role="tabpanel" aria-label="Geo-Cloaking and visual proof">
+                  {geoFinding && (
+                    <div className="quarantine-banner" role="alert">
+                      <Globe size={18} />
+                      <div>
+                        <strong>CRITICAL GEO-CLOAKING CONTRADICTION DETECTED</strong>
+                        <p>{String((geoFinding.data as { rationale?: string } | null)?.rationale ?? geoFinding.claim_text)}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {regionalEvidence.length === 0 ? (
+                    <div className="queue-state-box">
+                      <p>
+                        No regional proxy captures recorded for this engagement. Enable{" "}
+                        <strong>Geo-Cloaking Sweep</strong> on intake or launch the{" "}
+                        <code>GlobalCloud AI</code> preset to compare IN, GB, and US views side by
+                        side.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="geo-compare-grid">
+                      {regionalEvidence.map((ev) => {
+                        const imgSrc = safeImageSrc(ev.screenshot_url, ev.provenance);
+                        const jurLabel = ev.jurisdiction ?? "GLOBAL";
+                        return (
+                          <article key={ev.id} className="geo-region-card">
+                            <header className="geo-region-head">
+                              <span className="status-pill pill-sky">{jurLabel} JURISDICTION</span>
+                              <span className="micro telemetry">{ev.provenance.toUpperCase()}</span>
+                            </header>
+                            <code className="geo-url-code">{ev.source_url}</code>
+                            {imgSrc ? (
+                              <button
+                                type="button"
+                                className="geo-shot-trigger"
+                                onClick={() =>
+                                  setLightbox({
+                                    src: imgSrc,
+                                    jurisdiction: jurLabel,
+                                    url: ev.source_url,
+                                  })
+                                }
+                              >
+                                <img
+                                  src={imgSrc}
+                                  alt={`${jurLabel} captured policy proof`}
+                                  className="geo-shot-img"
+                                />
+                                <span className="geo-shot-overlay">
+                                  <Eye size={13} />
+                                  <span>Inspect Full Screenshot</span>
+                                </span>
+                              </button>
+                            ) : (
+                              <div className="geo-no-shot micro">NO SCREENSHOT CAPTURED</div>
+                            )}
+                            <pre className="safe-pre geo-pre">{ev.markdown_content}</pre>
+                          </article>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               )}
@@ -1329,8 +1536,7 @@ export default function EngagementDetail() {
                         <div className="recheck-launcher-head">
                           <span className="micro">VERSION RECHECK LAUNCHER</span>
                           <span className="telemetry">
-                            Target v{engagement.version} • {Math.max(0, 25 - engagement.credits_used)} /
-                            25 CR remaining
+                            Target v{engagement.version} • {engagement.credits_used} CR logged
                           </span>
                         </div>
 
@@ -1431,9 +1637,111 @@ export default function EngagementDetail() {
                     )}
                   </div>
                 )}
+
+                {TERMINAL_STATUSES.has(effectiveStatus) && (
+                  <div className="sentinel-panel">
+                    <div className="sentinel-head">
+                      <div className="sentinel-title">
+                        <Radar size={15} className="accent-ink" />
+                        <span className="micro">DRIFT SENTINEL (/v1/monitors)</span>
+                      </div>
+                      <span className="telemetry">
+                        {monitors.length} {monitors.length === 1 ? "TARGET" : "TARGETS"}
+                      </span>
+                    </div>
+
+                    {monitorError && (
+                      <div className="form-error-banner" role="alert">
+                        <AlertTriangle size={14} />
+                        <span>{monitorError}</span>
+                      </div>
+                    )}
+
+                    {monitors.length === 0 ? (
+                      <div className="sentinel-empty">
+                        <p className="micro">
+                          Attach continuous policy monitoring so post-approval vendor edits
+                          automatically revoke signed dossiers.
+                        </p>
+                        <button
+                          type="button"
+                          className="subtle-button sentinel-btn"
+                          disabled={activatingMonitors}
+                          onClick={handleActivateMonitors}
+                        >
+                          <Radar size={14} />
+                          <span>
+                            {activatingMonitors ? "Activating Sentinel…" : "Activate Daily Drift Sentinel"}
+                          </span>
+                        </button>
+                      </div>
+                    ) : (
+                      <ul className="sentinel-list">
+                        {monitors.map((mon) => (
+                          <li key={mon.id} className="sentinel-item">
+                            <div className="sentinel-item-top">
+                              <span
+                                className={`status-pill ${
+                                  mon.status === "DRIFT_DETECTED" ? "pill-crimson" : "pill-emerald"
+                                }`}
+                              >
+                                {mon.status}
+                              </span>
+                              <span className="micro telemetry">{mon.jurisdiction}</span>
+                            </div>
+                            <code className="sentinel-url">{mon.source_url}</code>
+                            {mon.drift_summary && (
+                              <p className="sentinel-diff">{mon.drift_summary}</p>
+                            )}
+                            {mon.status === "ACTIVE" && (
+                              <button
+                                type="button"
+                                className="subtle-button sentinel-drift-btn"
+                                disabled={simulatingDriftId === mon.id}
+                                onClick={() => handleSimulateDrift(mon.id)}
+                              >
+                                <AlertTriangle size={13} />
+                                <span>
+                                  {simulatingDriftId === mon.id
+                                    ? "Simulating Drift…"
+                                    : "Simulate Policy Drift"}
+                                </span>
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
             </aside>
           </div>
+
+          {lightbox && (
+            <dialog open className="shot-lightbox" aria-label="Screenshot proof preview">
+              <div className="shot-lightbox-card">
+                <header className="shot-lightbox-head">
+                  <div>
+                    <span className="status-pill pill-sky">{lightbox.jurisdiction} PROXY CAPTURE</span>
+                    <code className="micro">{lightbox.url}</code>
+                  </div>
+                  <button
+                    type="button"
+                    className="subtle-button"
+                    onClick={() => setLightbox(null)}
+                    aria-label="Close screenshot preview"
+                  >
+                    <X size={15} />
+                    <span>Close</span>
+                  </button>
+                </header>
+                <div className="shot-lightbox-body">
+                  <img src={lightbox.src} alt={`${lightbox.jurisdiction} screenshot proof`} />
+                </div>
+              </div>
+            </dialog>
+          )}
         </>
       ) : null}
     </WorkspaceShell>
