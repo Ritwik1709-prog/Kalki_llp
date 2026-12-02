@@ -41,7 +41,63 @@ class Redline(StrictModel):
     redline_proposed: str = Field(min_length=1, max_length=10000)
 
 class LLMError(Exception):
-    pass
+    def __init__(self, message: str, *, diagnostic: str | None = None):
+        super().__init__(message)
+        self.diagnostic = diagnostic or message
+
+
+def _redact_secrets(text: str, settings) -> str:
+    cleaned = str(text or "")
+    for attr in ("llm_api_key", "olostep_api_key", "partner_passcode", "partner_token_secret", "olostep_webhook_secret"):
+        val = getattr(settings, attr, None)
+        if val is not None and hasattr(val, "get_secret_value"):
+            secret = val.get_secret_value()
+            if secret:
+                cleaned = cleaned.replace(secret, "[REDACTED]")
+    return cleaned
+
+
+def sanitize_gemini_schema(raw_schema: dict) -> dict:
+    """Recursively normalize a Pydantic JSON schema for Gemini structured outputs."""
+    defs = dict(raw_schema.get("$defs") or raw_schema.get("definitions") or {})
+    strip_keys = {"$schema", "$defs", "definitions", "additionalProperties", "title", "default"}
+
+    def _walk(node):
+        if isinstance(node, list):
+            return [_walk(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+
+        if "$ref" in node:
+            ref_name = str(node["$ref"]).rsplit("/", 1)[-1]
+            resolved = dict(defs.get(ref_name) or {})
+            for k, v in node.items():
+                if k != "$ref":
+                    resolved[k] = v
+            return _walk(resolved)
+
+        out = {}
+        for k, v in node.items():
+            if k in strip_keys:
+                continue
+            out[k] = _walk(v)
+
+        if "anyOf" in out and isinstance(out["anyOf"], list):
+            branches = out["anyOf"]
+            non_null = [b for b in branches if not (isinstance(b, dict) and b.get("type") == "null")]
+            has_null = len(non_null) < len(branches)
+            if len(non_null) == 1 and isinstance(non_null[0], dict):
+                merged = dict(non_null[0])
+                if has_null:
+                    merged["nullable"] = True
+                for k, v in out.items():
+                    if k != "anyOf":
+                        merged.setdefault(k, v)
+                out = merged
+        return out
+
+    return _walk(raw_schema)
+
 
 class LLMClient:
     def __init__(self, settings, generate=None):
@@ -59,6 +115,7 @@ class LLMClient:
         # The system instruction is separate; even claim/metadata strings are encoded.
         content = prompt_safe_evidence(json.dumps(data, ensure_ascii=False))
         model = self.settings.llm_fast_model if fast else self.settings.llm_model
+        gemini_schema = sanitize_gemini_schema(schema.model_json_schema())
         for attempt in range(2):
             try:
                 if self.generate:
@@ -74,31 +131,30 @@ class LLMClient:
                     response = await asyncio.wait_for(self.client.aio.models.generate_content(
                         model=model, contents=content, config=types.GenerateContentConfig(
                             system_instruction=SYSTEM + "\n" + task, temperature=0,
-                            response_mime_type="application/json", response_schema=schema,
+                            response_mime_type="application/json", response_schema=gemini_schema,
                             max_output_tokens=4096)), timeout=50)
                     raw = response.text
-            except Exception:
-                raise LLMError("Model request unavailable") from None
+            except Exception as exc:
+                diag = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:260]
+                raise LLMError("Model request unavailable", diagnostic=diag) from None
             try:
                 return schema.model_validate_json(raw, strict=True)
-            except (ValidationError, ValueError, TypeError):
+            except (ValidationError, ValueError, TypeError) as exc:
                 if attempt == 1:
-                    raise LLMError("Model output failed schema validation") from None
+                    diag = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:260]
+                    raise LLMError("Model output failed schema validation", diagnostic=diag) from None
         raise LLMError("Model output unavailable")
+
+    def mock_rank_urls(self, urls):
+        paths = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
+        return Ranking(urls=sorted(urls, key=lambda u: next((i for i,p in enumerate(paths) if p in urlsplit(u).path.lower()), 99))[:12])
 
     async def rank_urls(self, urls):
         if self.mock:
-            paths = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
-            return Ranking(urls=sorted(urls, key=lambda u: next((i for i,p in enumerate(paths) if p in urlsplit(u).path.lower()), 99))[:12])
+            return self.mock_rank_urls(urls)
         return await self._structured(Ranking, "Rank at most twelve supplied compliance URLs. Return only URLs from the supplied list.", urls, fast=True)
 
-    async def analyze_cloaking(self, regional_evidence):
-        if not self.mock:
-            return await self._structured(
-                CloakingAssessment,
-                "Compare verbatim regional privacy/compliance excerpts across jurisdictions (IN, GB, US). Flag geo-cloaking only when two jurisdictions make materially conflicting promises, citing exact verbatim sentences from both.",
-                regional_evidence,
-            )
+    def mock_analyze_cloaking(self, regional_evidence):
         strict_tokens = ("strictly stored", "never transferred", "never sold", "purged within 24 hours", "explicit opt-in", "zero third-party")
         loose_tokens = ("transferred globally", "retained indefinitely", "third-party advertising", "sold to partners", "model training", "unlimited retention")
         strict_hits = []
@@ -131,9 +187,16 @@ class LLMClient:
             confidence=0.9,
         )
 
-    async def analyze(self, claim, evidence):
+    async def analyze_cloaking(self, regional_evidence):
         if not self.mock:
-            return await self._structured(Analysis, "Assess this one claim against supplied evidence. Return UNVERIFIED if no exact citation supports the decision.", {"claim":claim,"evidence":evidence})
+            return await self._structured(
+                CloakingAssessment,
+                "Compare verbatim regional privacy/compliance excerpts across jurisdictions (IN, GB, US). Flag geo-cloaking only when two jurisdictions make materially conflicting promises, citing exact verbatim sentences from both.",
+                regional_evidence,
+            )
+        return self.mock_analyze_cloaking(regional_evidence)
+
+    def mock_analyze(self, claim, evidence):
         text = claim["text"].lower()
         for item in evidence:
             for sentence in re.split(r"(?<=[.!?])\s+|\n", item["markdown_content"]):
@@ -160,9 +223,12 @@ class LLMClient:
         return Analysis(status="UNVERIFIED",severity="MEDIUM",evidence_id=None,source_url=None,verbatim_quote=None,
             confidence=0.0,rationale="Insufficient eligible evidence; investigation required.")
 
-    async def redline(self, finding):
+    async def analyze(self, claim, evidence):
         if not self.mock:
-            return await self._structured(Redline, "Draft specific remediation for this cited contradiction. Copy redline_original exactly from the provided quotation. Do not authorize release.", finding)
+            return await self._structured(Analysis, "Assess this one claim against supplied evidence. Return UNVERIFIED if no exact citation supports the decision.", {"claim":claim,"evidence":evidence})
+        return self.mock_analyze(claim, evidence)
+
+    def mock_redline(self, finding):
         original = finding["verbatim_quote"]
         lower = original.lower()
         if "breach" in lower or ("30 days" in lower and "material" in lower):
@@ -176,3 +242,8 @@ class LLMClient:
         else:
             proposed = "The processor shall not disclose customer prompts or metadata to model providers or use them for model training without the customer's specific prior written approval. Approved subprocessors and purposes must be disclosed before processing."
         return Redline(redline_original=original,redline_proposed=proposed)
+
+    async def redline(self, finding):
+        if not self.mock:
+            return await self._structured(Redline, "Draft specific remediation for this cited contradiction. Copy redline_original exactly from the provided quotation. Do not authorize release.", finding)
+        return self.mock_redline(finding)

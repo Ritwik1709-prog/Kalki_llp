@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 from ..models import engagements, evidence_items, findings, approval_gates, identifier, utcnow
 from ..schemas import Claim
 from ..services.event_bus import TERMINAL
-from ..services.llm_client import LLMClient
+from ..services.llm_client import LLMClient, LLMError, _redact_secrets
 from ..services.olostep_gateway import OlostepGateway, GatewayError, ReplayMiss, injection_detected, url_host
 
 def exact_excerpt(quote, original):
@@ -40,7 +40,7 @@ class IntakeAgent:
         return [c.model_dump() for c in claims]
 
 class DiscoveryAgent:
-    async def run(self, row, gateway, llm):
+    async def run(self, row, gateway, llm, *, call_llm=None):
         mapped = await gateway.map_site(row["target_url"])
         if mapped.status != "ok":
             raise GatewayError("Discovery unavailable")
@@ -51,7 +51,10 @@ class DiscoveryAgent:
             if url_host(url) == host and any(path in urlsplit(url).path.lower() for path in tokens):
                 candidates.append(url)
         candidates = list(dict.fromkeys(candidates))[:50]
-        ranked = await llm.rank_urls(candidates)
+        if call_llm is not None:
+            ranked = await call_llm("DISCOVERY", "rank_urls", candidates)
+        else:
+            ranked = await llm.rank_urls(candidates)
         # A model can only select from already-discovered, validated URLs.
         return list(dict.fromkeys(url for url in ranked.urls if url in candidates))[:12], mapped
 
@@ -102,8 +105,8 @@ class InvestigatorAgent:
         return scrape_results, search_result, answer_result
 
 class CrossExamAgent:
-    async def run(self, claim, evidence, llm):
-        result = await llm.analyze(claim, evidence)
+    async def run(self, claim, evidence, llm, *, call_llm=None):
+        result = await (call_llm("CROSS_EXAMINATION", "analyze", claim, evidence) if call_llm is not None else llm.analyze(claim, evidence))
         if result.status == "UNVERIFIED":
             return None
         item = next((e for e in evidence if e["id"] == result.evidence_id and e["source_url"] == result.source_url), None)
@@ -119,10 +122,10 @@ class CrossExamAgent:
             data={"rationale":result.rationale})
 
 class RedlineAgent:
-    async def run(self, rows, llm):
+    async def run(self, rows, llm, *, call_llm=None):
         for row in rows:
             if row["status"] == "CONTRADICTED" and row["severity"] in {"HIGH","CRITICAL"}:
-                draft = await llm.redline(row)
+                draft = await (call_llm("REDLINE_DRAFTING", "redline", row) if call_llm is not None else llm.redline(row))
                 original = exact_excerpt(draft.redline_original, row["verbatim_quote"])
                 if not original:
                     raise ValueError("Redline original is not cited source text")
@@ -134,6 +137,7 @@ class RedlineAgent:
 class Orchestrator:
     def __init__(self, engine, settings, bus, *, llm=None, gateway_factory=None):
         self.engine,self.settings,self.bus = engine,settings,bus
+        self._explicit_llm = llm is not None
         self.llm = llm or LLMClient(settings)
         self.gateway_factory = gateway_factory or (lambda settings, eid: OlostepGateway(engine,settings,eid))
 
@@ -157,14 +161,38 @@ class Orchestrator:
         collected = []
         gaps = []
         try:
-            mode = (row["data"] or {}).get("mode",self.settings.olostep_mode)
-            settings = self.settings.model_copy(update={"olostep_mode":mode})
-            gateway = self.gateway_factory(settings,eid)
+            row_data = row["data"] or {}
+            mode = row_data.get("mode", self.settings.olostep_mode)
+            is_synthetic = bool(row_data.get("synthetic"))
+            settings = self.settings.model_copy(update={"olostep_mode": mode})
+            gateway = self.gateway_factory(settings, eid)
+            # Replay / synthetic presets default to deterministic evaluation unless live LLM is explicitly forced.
+            if not self._explicit_llm and (mode == "replay" or is_synthetic) and self.settings.llm_mode != "live":
+                active_llm = LLMClient(settings.model_copy(update={"llm_mode": "mock"}))
+            else:
+                active_llm = self.llm
+
+            async def call_llm(stage, op_name, *args):
+                if active_llm.mock:
+                    return await getattr(active_llm, op_name)(*args)
+                try:
+                    return await getattr(active_llm, op_name)(*args)
+                except LLMError as exc:
+                    err_detail = (getattr(exc, "diagnostic", None) or f"{type(exc).__name__}: {exc}")[:300]
+                    await self.bus.emit(
+                        eid,
+                        stage,
+                        f"Live LLM unavailable ({err_detail}); falling back to deterministic evaluator.",
+                        event_type="llm_fallback",
+                        payload={"operation": op_name, "error": err_detail, "fallback": "deterministic_mock"},
+                    )
+                    return getattr(active_llm, f"mock_{op_name}")(*args)
+
             await self.bus.emit(eid,"INTAKE","Normalizing atomic vendor claims.",status="INTAKE",
-                payload={"llm_mode":"mock" if self.llm.mock else "live", "olostep_mode":mode})
+                payload={"llm_mode":"mock" if active_llm.mock else "live", "olostep_mode":mode})
             claims = await IntakeAgent().run(row)
             await self.bus.emit(eid,"DISCOVERY","Discovering and ranking bounded compliance URLs.",status="DISCOVERY")
-            urls,mapped = await DiscoveryAgent().run(row,gateway,self.llm)
+            urls,mapped = await DiscoveryAgent().run(row, gateway, active_llm, call_llm=call_llm)
             await self.bus.emit(eid,"DISCOVERY","Compliance URLs ranked.",payload={"urls":urls},credits_delta=mapped.credits_consumed)
             if not urls:
                 raise GatewayError("No eligible evidence URLs")
@@ -231,7 +259,7 @@ class Orchestrator:
             if len(regional_evidence) >= 2:
                 await self.bus.emit(eid,"CROSS_EXAMINATION","Comparing regional policy disclosures across IN, GB, and US.",
                     payload={"jurisdictions": [r["jurisdiction"] for r in regional_evidence]})
-                cloaking = await self.llm.analyze_cloaking(regional_evidence)
+                cloaking = await call_llm("CROSS_EXAMINATION", "analyze_cloaking", regional_evidence)
                 if cloaking.cloaking_detected and cloaking.primary_jurisdiction and cloaking.divergent_jurisdiction:
                     primary_item = next((r for r in regional_evidence if r["jurisdiction"] == cloaking.primary_jurisdiction), None)
                     divergent_item = next((r for r in regional_evidence if r["jurisdiction"] == cloaking.divergent_jurisdiction), None)
@@ -265,7 +293,7 @@ class Orchestrator:
                             mutate=persist_geo)
                         collected.append(geo_finding)
             for index,claim in enumerate(claims):
-                result = await CrossExamAgent().run(claim,eligible,self.llm)
+                result = await CrossExamAgent().run(claim, eligible, active_llm, call_llm=call_llm)
                 if result:
                     result["engagement_id"] = eid
                     result["data"] = dict(result.get("data") or {}, engagement_version=row["version"])
@@ -281,28 +309,40 @@ class Orchestrator:
                     gaps.append({"control_id":claim["control_id"],"reason":"UNVERIFIED: missing or invalid citation"})
                     await self.bus.emit(eid,"CROSS_EXAMINATION","Claim unresolved; no unsupported finding persisted.",payload={"control_id":claim["control_id"],"status":"UNVERIFIED"})
             await self.bus.emit(eid,"REDLINE_DRAFTING","Drafting cited remediation and computing risk.",status="REDLINE_DRAFTING")
-            risk = await RedlineAgent().run(collected,self.llm)
+            risk = await RedlineAgent().run(collected, active_llm, call_llm=call_llm)
             risk = max(risk,30 if gaps else 0)
             review = any(f["severity"] in {"HIGH","CRITICAL"} or f.get("redline_proposed") for f in collected)
             terminal = "AWAITING_PARTNER_REVIEW" if review else "FAILED_GRACEFULLY" if gaps or any(f["severity"]!="LOW" for f in collected) else "DELIVERED"
-            await self._finish(eid,row,collected,gaps,risk,terminal,start,regulatory_intel=regulatory_intel)
+            await self._finish(eid,row,collected,gaps,risk,terminal,start,regulatory_intel=regulatory_intel,llm_used=active_llm)
         except asyncio.CancelledError:
             await self._fail(eid,row,collected,gaps,start,"Execution cancelled; evidence retained.")
             raise
-        except Exception:
-            await self._fail(eid,row,collected,gaps,start,"Execution unavailable; evidence retained for investigation.")
+        except Exception as exc:
+            err_detail = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:300]
+            try:
+                await self.bus.emit(
+                    eid,
+                    "ERROR",
+                    f"Orchestrator exception ({err_detail}); retaining collected evidence.",
+                    event_type="error",
+                    payload={"error": err_detail},
+                )
+            except Exception:
+                pass
+            await self._fail(eid,row,collected,gaps,start,err_detail)
 
     async def _fail(self,eid,row,collected,gaps,start,message):
         critical = any(f["severity"] in {"HIGH","CRITICAL"} for f in collected)
         try:
-            await self._finish(eid,row,collected,gaps+[{"reason":message}],90 if critical else 30,
+            await self._finish(eid,row,collected,gaps+[{"reason":message[:300]}],90 if critical else 30,
                 "AWAITING_PARTNER_REVIEW" if critical else "FAILED_GRACEFULLY",start)
         except Exception:
             # A DB outage cannot safely manufacture a terminal event. Startup
             # recovery handles the durable unfinished state when DB returns.
             pass
 
-    async def _finish(self,eid,row,collected,gaps,risk,status,start,*,regulatory_intel=None):
+    async def _finish(self,eid,row,collected,gaps,risk,status,start,*,regulatory_intel=None,llm_used=None):
+        llm_ref = llm_used or self.llm
         async def persist(conn):
             for finding in collected:
                 if finding.get("redline_proposed"):
@@ -314,7 +354,7 @@ class Orchestrator:
                         [f["citations"] for f in collected],sort_keys=True).encode()).hexdigest(),
                     partner_notes="Human decision required; no automatic approval."))
         data = dict(row["data"] or {}, unresolved=gaps, signed=False, release_authorized=False,
-            delivery_kind="unsigned_analysis", llm_mode="mock" if self.llm.mock else "live")
+            delivery_kind="unsigned_analysis", llm_mode="mock" if llm_ref.mock else "live")
         if regulatory_intel is not None:
             data["regulatory_intel"] = regulatory_intel
         await self.bus.emit(eid,status,"Analysis paused for Partner review." if status=="AWAITING_PARTNER_REVIEW" else "Unsigned analysis delivered." if status=="DELIVERED" else "Investigation incomplete; evidence gaps retained.",

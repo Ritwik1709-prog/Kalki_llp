@@ -8,10 +8,14 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import select
+from app.agents.orchestrator import Orchestrator
 from app.config import Settings
 from app.db import build_engine, migrate
 from app.main import create_app
-from app.models import engagements, evidence_items
+from app.models import engagements, evidence_items, findings, agent_steps
+from app.presets import load_fixtures, seed_replay_cache
+from app.services.event_bus import EventBus
+from app.services.llm_client import Analysis, CloakingAssessment, LLMClient, sanitize_gemini_schema
 from app.services.olostep_gateway import COSTS, GatewayError, OlostepGateway, UnsafeURL
 
 NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
@@ -264,3 +268,150 @@ def test_drift_sentinel_webhook_and_simulate_auto_revoke(tmp_path):
         assert sim.status_code == 200
         assert sim.json()["auto_revoked"] is True
         assert sim.json()["version"] == 3
+
+
+def test_gemini_schema_sanitizer_and_replay_skips_live_llm(tmp_path):
+    for model_cls in (CloakingAssessment, Analysis):
+        raw = model_cls.model_json_schema()
+        sanitized = sanitize_gemini_schema(raw)
+        serialized = json.dumps(sanitized)
+        assert "additionalProperties" not in serialized
+        assert "$defs" not in serialized
+        assert '"$ref"' not in serialized
+        assert "anyOf" not in serialized
+
+    # Even with llm_mode="auto" + live API key, synthetic replay presets use deterministic mock evaluation
+    cfg = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'auto_replay.db'}",
+        olostep_mode="replay",
+        llm_mode="auto",
+        llm_api_key=SecretStr("unused-live-gemini-key"),
+        app_env="test",
+    )
+    with TestClient(create_app(cfg)) as client:
+        created = client.post("/api/engagements", json={"preset_id": "globalcloud_cloaking"})
+        assert created.status_code == 202
+        detail = _wait_for_status(client, created.json()["id"], {"AWAITING_PARTNER_REVIEW"})
+        assert detail["engagement"]["data"]["llm_mode"] == "mock"
+        regional = [e for e in detail["evidence"] if e.get("jurisdiction") in {"IN", "GB", "US"}]
+        assert len(regional) == 3 and all(e.get("screenshot_url") for e in regional)
+        assert detail["engagement"]["data"].get("regulatory_intel") is not None
+
+
+async def test_globalcloud_live_llm_failure_falls_back_gracefully(tmp_path):
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'fallback.db'}",
+        olostep_mode="replay",
+        llm_mode="live",
+        llm_api_key=SecretStr("simulated-live-key"),
+        app_env="test",
+    )
+    engine = build_engine(settings)
+    await migrate(engine)
+    await seed_replay_cache(engine)
+
+    preset = next(f.preset for f in load_fixtures() if f.preset.id == "globalcloud_cloaking")
+    eid = "globalcloud-live-fallback"
+    async with engine.begin() as conn:
+        await conn.execute(
+            engagements.insert().values(
+                id=eid,
+                code="KLK-2026-FALLBACK",
+                vendor_name=preset.vendor_name,
+                target_url=preset.target_url,
+                framework=preset.framework,
+                questionnaire_json=[c.model_dump() for c in preset.questionnaire],
+                status="DRAFT",
+                data={
+                    "preset_id": preset.id,
+                    "synthetic": True,
+                    "mode": "replay",
+                    "geo_cloaking_check": True,
+                    "signed": False,
+                    "release_authorized": False,
+                },
+            )
+        )
+
+    async def failing_gemini(**_kw):
+        raise RuntimeError("400 INVALID_ARGUMENT: schema mismatch on live call")
+
+    failing_llm = LLMClient(settings, generate=failing_gemini)
+    orchestrator = Orchestrator(
+        engine,
+        settings,
+        EventBus(engine),
+        llm=failing_llm,
+        gateway_factory=lambda s, eng_id: OlostepGateway(engine, s, eng_id, clock=lambda: NOW),
+    )
+    try:
+        await orchestrator.run(eid)
+        async with engine.connect() as conn:
+            row = dict((await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().one())
+            ev_rows = [dict(r) for r in (await conn.execute(select(evidence_items).where(evidence_items.c.engagement_id == eid))).mappings()]
+            f_rows = [dict(r) for r in (await conn.execute(select(findings).where(findings.c.engagement_id == eid))).mappings()]
+            steps = [dict(r) for r in (await conn.execute(select(agent_steps).where(agent_steps.c.engagement_id == eid).order_by(agent_steps.c.sequence))).mappings()]
+
+        assert row["status"] == "AWAITING_PARTNER_REVIEW"
+        regional = [e for e in ev_rows if e.get("jurisdiction") in {"IN", "GB", "US"}]
+        assert {e["jurisdiction"] for e in regional} == {"IN", "GB", "US"}
+        assert all((e.get("screenshot_url") or "").startswith("data:image/svg+xml;base64,") for e in regional)
+        assert row["data"].get("regulatory_intel") is not None
+        assert any(f["control_id"] == "GEO-CLOAKING" and f["severity"] == "CRITICAL" for f in f_rows)
+        fallbacks = [s for s in steps if s["event_type"] == "llm_fallback"]
+        assert len(fallbacks) >= 3
+        assert any("400 INVALID_ARGUMENT" in (s["payload_json"] or {}).get("error", "") for s in fallbacks)
+    finally:
+        await orchestrator.llm.close()
+        await engine.dispose()
+
+
+async def test_orchestrator_exception_exposes_redacted_error_detail(tmp_path):
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'errvis.db'}",
+        olostep_mode="replay",
+        llm_mode="mock",
+        app_env="test",
+    )
+    engine = build_engine(settings)
+    await migrate(engine)
+    preset = next(f.preset for f in load_fixtures() if f.preset.id == "veridian_clean")
+    eid = "orchestrator-exc-vis"
+    async with engine.begin() as conn:
+        await conn.execute(
+            engagements.insert().values(
+                id=eid,
+                code="KLK-2026-ERRVIS",
+                vendor_name=preset.vendor_name,
+                target_url=preset.target_url,
+                framework=preset.framework,
+                questionnaire_json=[c.model_dump() for c in preset.questionnaire],
+                status="DRAFT",
+                data={"mode": "replay", "signed": False, "release_authorized": False},
+            )
+        )
+
+    class BrokenGateway:
+        async def map_site(self, *_a, **_kw):
+            raise RuntimeError("Synthetic map boom diagnostic")
+
+    orchestrator = Orchestrator(
+        engine,
+        settings,
+        EventBus(engine),
+        gateway_factory=lambda _s, _eid: BrokenGateway(),
+    )
+    try:
+        await orchestrator.run(eid)
+        async with engine.connect() as conn:
+            row = dict((await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().one())
+            steps = [dict(r) for r in (await conn.execute(select(agent_steps).where(agent_steps.c.engagement_id == eid).order_by(agent_steps.c.sequence))).mappings()]
+
+        assert row["status"] == "FAILED_GRACEFULLY"
+        reasons = [g.get("reason", "") for g in (row["data"] or {}).get("unresolved", [])]
+        assert any("RuntimeError: Synthetic map boom diagnostic" in r for r in reasons)
+        err_steps = [s for s in steps if s["event_type"] == "error"]
+        assert len(err_steps) == 1
+        assert "RuntimeError: Synthetic map boom diagnostic" in err_steps[0]["payload_json"]["error"]
+    finally:
+        await engine.dispose()
