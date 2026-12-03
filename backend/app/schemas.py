@@ -35,6 +35,7 @@ class GatewayResult(WebData):
     provenance: str
     evidence_id: str | None = None
     jurisdiction: str | None = None
+    diagnostic_code: str | None = None
 
 class Claim(StrictModel):
     control_id: str

@@ -52,10 +52,20 @@ def same_vendor_domain(candidate_host: str, target_host: str) -> bool:
 
 
 class DiscoveryAgent:
-    async def run(self, row, gateway, llm, *, call_llm=None):
+    async def run(self, row, gateway, llm, *, call_llm=None, mode=None):
         mapped = await gateway.map_site(row["target_url"])
         if mapped.status != "ok":
-            raise GatewayError("Discovery unavailable")
+            diag = getattr(mapped, "diagnostic_code", None) or mapped.status
+            if mode is None or mode == "replay":
+                raise GatewayError(f"Discovery unavailable ({diag})")
+            parsed_target = urlsplit(row["target_url"])
+            origin = f"{parsed_target.scheme}://{parsed_target.netloc}"
+            fallback_urls = list(
+                dict.fromkeys(
+                    origin + p for p in ("/privacy", "/legal/privacy-policy", "/security", "/terms", "")
+                )
+            )
+            return fallback_urls, mapped
         host = url_host(row["target_url"])
         tokens = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
         same_domain = [url for url in mapped.urls if same_vendor_domain(url_host(url), host)]
@@ -211,8 +221,18 @@ class Orchestrator:
                 payload={"llm_mode":"mock" if active_llm.mock else "live", "olostep_mode":mode})
             claims = await IntakeAgent().run(row)
             await self.bus.emit(eid,"DISCOVERY","Discovering and ranking bounded compliance URLs.",status="DISCOVERY")
-            urls,mapped = await DiscoveryAgent().run(row, gateway, active_llm, call_llm=call_llm)
-            await self.bus.emit(eid,"DISCOVERY","Compliance URLs ranked.",payload={"urls":urls},credits_delta=mapped.credits_consumed)
+            urls,mapped = await DiscoveryAgent().run(row, gateway, active_llm, call_llm=call_llm, mode=mode)
+            if mapped.status != "ok":
+                diag = getattr(mapped, "diagnostic_code", None) or mapped.status
+                await self.bus.emit(
+                    eid,
+                    "DISCOVERY",
+                    f"Map discovery returned {diag}; probing canonical compliance URLs directly.",
+                    payload={"urls": urls, "map_status": mapped.status, "diagnostic_code": diag},
+                    credits_delta=mapped.credits_consumed,
+                )
+            else:
+                await self.bus.emit(eid,"DISCOVERY","Compliance URLs ranked.",payload={"urls":urls},credits_delta=mapped.credits_consumed)
             if not urls:
                 raise GatewayError("No eligible evidence URLs")
             await self.bus.emit(eid,"EVIDENCE_COLLECTION","Collecting evidence with bounded concurrency and regional captures.",status="EVIDENCE_COLLECTION")

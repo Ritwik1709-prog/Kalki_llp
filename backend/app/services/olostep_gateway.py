@@ -192,7 +192,7 @@ class OlostepGateway:
             await conn.execute(update(credit_ledger).where(credit_ledger.c.id == entry_id).values(
                 outcome=outcome, status_code=status_code, latency_ms=max(0, int((time.monotonic()-start)*1000))))
 
-    async def _result(self, data, key, source, retrieved_at, provenance, cache_hit, credits, *, jurisdiction=None):
+    async def _result(self, data, key, source, retrieved_at, provenance, cache_hit, credits, *, jurisdiction=None, diagnostic_code=None):
         if data.screenshot_url is not None:
             validate_screenshot_url(data.screenshot_url, provenance)
         for src in data.sources:
@@ -210,7 +210,7 @@ class OlostepGateway:
                     cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance))
         return GatewayResult(**data.model_dump(), cache_hit=cache_hit, credits_consumed=credits,
             cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance,
-            evidence_id=evidence_id, jurisdiction=jurisdiction)
+            evidence_id=evidence_id, jurisdiction=jurisdiction, diagnostic_code=diagnostic_code)
 
     async def _request(self, endpoint, parameters, source, *, jurisdiction=None):
         if endpoint not in COSTS:
@@ -224,8 +224,11 @@ class OlostepGateway:
             try:
                 age = (self.clock() - datetime.fromisoformat(row["retrieved_at"])).total_seconds()
                 data = WebData.model_validate(row["response_json"])
-                # Synthetic records must never masquerade as live evidence.
-                allowed = self.settings.olostep_mode == "replay" or row["provenance"] != "synthetic"
+                # Synthetic records must never masquerade as live evidence, and transient live errors are never reused.
+                allowed = (
+                    (self.settings.olostep_mode == "replay" or row["provenance"] != "synthetic")
+                    and (row["provenance"] == "synthetic" or data.status in {"ok", "not_found"})
+                )
                 if 0 <= age <= MAX_AGE and allowed:
                     await self._reserve(endpoint, 0, True)
                     return await self._result(data, key, source, row["retrieved_at"], row["provenance"], True, 0, jurisdiction=jurisdiction)
@@ -243,37 +246,45 @@ class OlostepGateway:
             cost = COSTS.get(endpoint)
             entry = await self._reserve(endpoint, cost)
             credits += cost
-            start, status_code, retry = time.monotonic(), None, False
+            start, status_code, retry, diag = time.monotonic(), None, False, None
             try:
-                async with httpx.AsyncClient(transport=self.transport, timeout=30, follow_redirects=False, trust_env=False) as client:
+                async with httpx.AsyncClient(transport=self.transport, timeout=60, follow_redirects=False, trust_env=False) as client:
                     async with client.stream("POST", API_BASE + endpoint, json=parameters,
                         headers={"Authorization": "Bearer " + self.settings.olostep_api_key.get_secret_value()}) as response:
                         status_code = response.status_code
                         if status_code == 404:
                             data = WebData(status="not_found")
+                            diag = "http_404"
                         elif status_code == 429 or status_code >= 500:
                             data, retry = WebData(status="unavailable"), True
-                        elif status_code != 200:
+                            diag = f"http_{status_code}"
+                        elif not 200 <= status_code < 300:
                             data = WebData(status="unavailable")
+                            diag = f"http_{status_code}"
                         else:
                             body = bytearray()
                             async for chunk in response.aiter_bytes():
                                 body.extend(chunk)
-                                if len(body) > 2_000_000:
+                                if len(body) > 5_000_000:
+                                    diag = "response_too_large"
                                     raise ValueError
                             data = self._parse(endpoint, json.loads(body), parameters)
             except httpx.TimeoutException:
                 data = WebData(status="timeout")  # Billing uncertain: never retry timeout.
-            except (httpx.HTTPError, ValueError, TypeError, KeyError, ValidationError):
+                diag = "timeout"
+            except (httpx.HTTPError, ValueError, TypeError, KeyError, ValidationError) as exc:
                 data = WebData(status="unavailable")
+                if diag is None:
+                    diag = "http_error" if isinstance(exc, httpx.HTTPError) else "parse_error"
             await self._complete(entry, data.status, status_code, start)
             if retry and attempt < 2:
                 await self.sleep(0.25 * 2 ** attempt)
                 continue
             retrieved_at = self.clock().isoformat()
-            async with self.engine.begin() as conn:
-                await store_cache(conn, key, endpoint, source, data.model_dump(), retrieved_at, "olostep")
-            return await self._result(data, key, source, retrieved_at, "olostep", False, credits, jurisdiction=jurisdiction)
+            if data.status in {"ok", "not_found"}:
+                async with self.engine.begin() as conn:
+                    await store_cache(conn, key, endpoint, source, data.model_dump(), retrieved_at, "olostep")
+            return await self._result(data, key, source, retrieved_at, "olostep", False, credits, jurisdiction=jurisdiction, diagnostic_code=diag)
         raise GatewayError("Bounded attempts exhausted")
 
     @staticmethod

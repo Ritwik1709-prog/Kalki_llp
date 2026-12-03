@@ -513,3 +513,75 @@ async def test_live_discovery_subdomains_and_flexible_olostep_parsing(tmp_path):
         assert row["data"]["regulatory_intel"]["answer"]["enforcement_summary"] == "No fines recorded."
     finally:
         await engine.dispose()
+
+
+async def test_live_discovery_fallback_on_map_timeout_and_no_error_cache_poisoning(tmp_path):
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'mapfallback.db'}",
+        olostep_mode="live",
+        olostep_api_key=SecretStr("live-olostep-key"),
+        llm_mode="mock",
+        app_env="test",
+    )
+    engine = build_engine(settings)
+    await migrate(engine)
+    eid = "live-map-timeout"
+    async with engine.begin() as conn:
+        await conn.execute(
+            engagements.insert().values(
+                id=eid,
+                code="KLK-2026-MAPFB",
+                vendor_name="Anthropic",
+                target_url="https://www.anthropic.com",
+                framework="DPDP",
+                questionnaire_json=[
+                    {
+                        "control_id": "SOC2-CC6.1",
+                        "text": "Customer data is encrypted at rest using AES-256.",
+                        "source_url": "https://www.anthropic.com/questionnaire",
+                    }
+                ],
+                status="DRAFT",
+                data={"mode": "live", "signed": False, "release_authorized": False},
+            )
+        )
+
+    def handler(request):
+        if request.url.path == "/v1/maps":
+            raise httpx.ReadTimeout("Map timed out on large domain")
+        if request.url.path == "/v1/scrapes":
+            return httpx.Response(200, json={
+                "result": {
+                    "markdown_content": "All customer data stored in production databases is encrypted at rest using AES-256."
+                }
+            })
+        if request.url.path == "/v1/searches":
+            return httpx.Response(200, json={"result": {"links": []}})
+        if request.url.path == "/v1/answers":
+            return httpx.Response(200, json={"result": {"json_content": {"summary": "OK"}, "sources": []}})
+        raise AssertionError(f"Unexpected path {request.url.path}")
+
+    async def public_dns(_host):
+        return ["93.184.216.34"]
+
+    orchestrator = Orchestrator(
+        engine,
+        settings,
+        EventBus(engine),
+        gateway_factory=lambda s, eng_id: OlostepGateway(
+            engine, s, eng_id, transport=httpx.MockTransport(handler), resolver=public_dns, clock=lambda: NOW
+        ),
+    )
+    try:
+        await orchestrator.run(eid)
+        async with engine.connect() as conn:
+            row = dict((await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().one())
+            ev_rows = [dict(r) for r in (await conn.execute(select(evidence_items).where(evidence_items.c.engagement_id == eid))).mappings()]
+            from app.models import olostep_cache
+            cache_rows = [dict(r) for r in (await conn.execute(select(olostep_cache).where(olostep_cache.c.endpoint == "/v1/maps"))).mappings()]
+
+        assert row["status"] == "DELIVERED"
+        assert len(ev_rows) == 5  # /privacy, /legal/privacy-policy, /security, /terms, homepage
+        assert cache_rows == []  # Transient timeout must never poison 7-day olostep_cache
+    finally:
+        await engine.dispose()
