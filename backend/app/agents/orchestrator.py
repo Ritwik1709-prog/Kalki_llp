@@ -215,6 +215,8 @@ class Orchestrator:
                         event_type="llm_fallback",
                         payload={"operation": op_name, "error": err_detail, "fallback": "deterministic_mock"},
                     )
+                    if op_name == "analyze" and mode != "replay" and not is_synthetic:
+                        return active_llm.fallback_analyze(*args)
                     return getattr(active_llm, f"mock_{op_name}")(*args)
 
             await self.bus.emit(eid,"INTAKE","Normalizing atomic vendor claims.",status="INTAKE",
@@ -354,8 +356,8 @@ class Orchestrator:
             if review:
                 terminal = "AWAITING_PARTNER_REVIEW"
             elif gaps or any(f["severity"] != "LOW" for f in collected):
-                # In live audits where real evidence yielded findings, pause for Partner sign-off on open leads/gaps rather than failing.
-                if mode != "replay" and not is_synthetic and collected:
+                # In live audits where real evidence was scraped, pause for Managing Partner review instead of failing gracefully.
+                if mode != "replay" and not is_synthetic and eligible:
                     terminal = "AWAITING_PARTNER_REVIEW"
                 else:
                     terminal = "FAILED_GRACEFULLY"

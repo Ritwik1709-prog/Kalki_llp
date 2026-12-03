@@ -99,6 +99,75 @@ def sanitize_gemini_schema(raw_schema: dict) -> dict:
     return _walk(raw_schema)
 
 
+_STOPWORDS = {
+    "about", "after", "all", "also", "and", "any", "are", "been", "before", "between",
+    "both", "customer", "customers", "data", "does", "each", "ensure", "every", "for",
+    "from", "have", "including", "into", "never", "only", "personal", "policy", "prior",
+    "processed", "processing", "public", "publicly", "service", "services", "strictly",
+    "such", "that", "their", "them", "these", "this", "through", "under", "used", "user",
+    "users", "using", "vendor", "when", "where", "which", "will", "with", "within", "without",
+}
+
+
+def _claim_keywords(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]{4,}", (text or "").lower())
+    return list(dict.fromkeys(w for w in words if w not in _STOPWORDS))
+
+
+def _compact_evidence_for_claim(claim: dict, evidence: list[dict], *, max_per_item: int = 8000, max_total: int = 40000) -> list[dict]:
+    """Keep verbatim relevant paragraphs when full scraped sites exceed fast prompt budgets."""
+    total_len = sum(len(item.get("markdown_content") or "") for item in evidence)
+    if total_len <= 24000:
+        return evidence
+
+    keywords = _claim_keywords(claim.get("text") or "")
+    compacted: list[dict] = []
+    used = 0
+    for item in evidence:
+        if used >= max_total:
+            break
+        raw = item.get("markdown_content") or ""
+        if len(raw) <= max_per_item and used + len(raw) <= max_total:
+            compacted.append(item)
+            used += len(raw)
+            continue
+
+        paragraphs = [p.strip() for p in re.split(r"\n{2,}", raw) if p.strip()]
+        scored = []
+        for idx, para in enumerate(paragraphs):
+            low = para.lower()
+            hits = sum(1 for kw in keywords if kw in low)
+            bonus = 1 if idx < 2 else 0
+            scored.append((hits + bonus, -idx, para))
+        scored.sort(reverse=True)
+
+        chosen: list[str] = []
+        char_count = 0
+        budget = min(max_per_item, max_total - used)
+        for _score, _neg_idx, para in scored:
+            sep = 2 if chosen else 0
+            remaining = budget - char_count - sep
+            if remaining <= 0:
+                break
+            snippet = para[:remaining] if (not chosen and len(para) > remaining) else para
+            if len(snippet) > remaining:
+                continue
+            chosen.append(snippet)
+            char_count += len(snippet) + sep
+        if chosen:
+            excerpt = "\n\n".join(chosen)
+            compacted.append({**item, "markdown_content": excerpt})
+            used += len(excerpt)
+    return compacted
+
+
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return isinstance(exc, asyncio.TimeoutError) or any(
+        tok in msg for tok in ("503", "504", "429", "404", "unavailable", "deadline_exceeded", "high demand", "resource_exhausted", "not found")
+    )
+
+
 class LLMClient:
     def __init__(self, settings, generate=None):
         self.settings = settings
@@ -114,36 +183,71 @@ class LLMClient:
     async def _structured(self, schema, task, data, *, fast=False):
         # The system instruction is separate; even claim/metadata strings are encoded.
         content = prompt_safe_evidence(json.dumps(data, ensure_ascii=False))
-        model = self.settings.llm_fast_model if fast else self.settings.llm_model
+        primary_model = self.settings.llm_fast_model if fast else self.settings.llm_model
+        candidate_models = list(
+            dict.fromkeys(
+                [primary_model, self.settings.llm_fast_model, "gemini-2.5-flash"]
+                if not self.generate
+                else [primary_model]
+            )
+        )
         gemini_schema = sanitize_gemini_schema(schema.model_json_schema())
-        for attempt in range(2):
-            try:
-                if self.generate:
-                    raw = await self.generate(model=model, system=SYSTEM + "\n" + task,
-                        contents=content, schema=schema)
-                else:
-                    from google import genai
-                    from google.genai import types
-                    if self.client is None:
-                        self.client = genai.Client(api_key=self.settings.llm_api_key.get_secret_value(),
-                            http_options=types.HttpOptions(timeout=45000,
-                                retry_options=types.HttpRetryOptions(attempts=1)))
-                    response = await asyncio.wait_for(self.client.aio.models.generate_content(
-                        model=model, contents=content, config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM + "\n" + task, temperature=0,
-                            response_mime_type="application/json", response_schema=gemini_schema,
-                            max_output_tokens=4096)), timeout=50)
-                    raw = response.text
-            except Exception as exc:
-                diag = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:260]
-                raise LLMError("Model request unavailable", diagnostic=diag) from None
-            try:
-                return schema.model_validate_json(raw, strict=True)
-            except (ValidationError, ValueError, TypeError) as exc:
-                if attempt == 1:
-                    diag = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:260]
-                    raise LLMError("Model output failed schema validation", diagnostic=diag) from None
-        raise LLMError("Model output unavailable")
+        last_diag = "Model request unavailable"
+
+        for model_idx, model in enumerate(candidate_models):
+            for attempt in range(2):
+                try:
+                    if self.generate:
+                        raw = await self.generate(
+                            model=model,
+                            system=SYSTEM + "\n" + task,
+                            contents=content,
+                            schema=schema,
+                        )
+                    else:
+                        from google import genai
+                        from google.genai import types
+
+                        if self.client is None:
+                            self.client = genai.Client(
+                                api_key=self.settings.llm_api_key.get_secret_value(),
+                                http_options=types.HttpOptions(
+                                    timeout=25000,
+                                    retry_options=types.HttpRetryOptions(attempts=1),
+                                ),
+                            )
+                        response = await asyncio.wait_for(
+                            self.client.aio.models.generate_content(
+                                model=model,
+                                contents=content,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=SYSTEM + "\n" + task,
+                                    temperature=0,
+                                    response_mime_type="application/json",
+                                    response_schema=gemini_schema,
+                                    max_output_tokens=4096,
+                                ),
+                            ),
+                            timeout=28,
+                        )
+                        raw = response.text
+                except Exception as exc:
+                    last_diag = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:260]
+                    if (
+                        not self.generate
+                        and _is_transient_gemini_error(exc)
+                        and model_idx < len(candidate_models) - 1
+                    ):
+                        break  # Try secondary GA model (e.g. gemini-2.5-flash).
+                    raise LLMError("Model request unavailable", diagnostic=last_diag) from None
+
+                try:
+                    return schema.model_validate_json(raw, strict=True)
+                except (ValidationError, ValueError, TypeError) as exc:
+                    last_diag = f"{type(exc).__name__}: {_redact_secrets(str(exc), self.settings)}"[:260]
+                    if attempt == 1:
+                        raise LLMError("Model output failed schema validation", diagnostic=last_diag) from None
+        raise LLMError("Model request unavailable", diagnostic=last_diag)
 
     def mock_rank_urls(self, urls):
         paths = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
@@ -223,9 +327,88 @@ class LLMClient:
         return Analysis(status="UNVERIFIED",severity="MEDIUM",evidence_id=None,source_url=None,verbatim_quote=None,
             confidence=0.0,rationale="Insufficient eligible evidence; investigation required.")
 
+    def fallback_analyze(self, claim, evidence):
+        """Conservative lexical verifier used only when live Gemini fails."""
+        mock_res = self.mock_analyze(claim, evidence)
+        if mock_res.status != "UNVERIFIED":
+            return mock_res
+
+        claim_text = claim.get("text") or ""
+        low_claim = claim_text.lower()
+        keywords = _claim_keywords(claim_text)
+        residency_claim = any(
+            tok in low_claim
+            for tok in ("inside india", "exclusively", "never transferred", "never processed outside", "not transferred overseas")
+        )
+        purge_24h_claim = "24 hours" in low_claim or "purged within" in low_claim
+
+        best_match = None
+        best_score = 0
+        for item in evidence:
+            for raw_sentence in re.split(r"(?<=[.!?])\s+|\n", item.get("markdown_content") or ""):
+                sentence = raw_sentence.strip()
+                if len(sentence) < 25 or sentence.startswith("#"):
+                    continue
+                low = sentence.lower()
+                if residency_claim and any(
+                    tok in low
+                    for tok in ("united states", "globally", "worldwide", "international transfer", "third countries", "outside the european", "outside india")
+                ):
+                    return Analysis(
+                        status="CONTRADICTED",
+                        severity="HIGH",
+                        evidence_id=item["id"],
+                        source_url=item["source_url"],
+                        verbatim_quote=sentence,
+                        confidence=0.82,
+                        rationale="Deterministic fallback detected an explicit cross-border transfer statement conflicting with exclusive local-residency claim.",
+                    )
+                if purge_24h_claim and any(tok in low for tok in ("retain", "retained", "retention")) and any(
+                    unit in low for unit in ("30 days", "90 days", "years", "months", "indefinitely")
+                ):
+                    return Analysis(
+                        status="CONTRADICTED",
+                        severity="HIGH",
+                        evidence_id=item["id"],
+                        source_url=item["source_url"],
+                        verbatim_quote=sentence,
+                        confidence=0.8,
+                        rationale="Deterministic fallback detected a retention schedule conflicting with immediate 24-hour purge.",
+                    )
+
+                if keywords:
+                    hits = sum(1 for kw in keywords if kw in low)
+                    min_needed = min(len(keywords), max(2, (len(keywords) + 1) // 2))
+                    if hits >= min_needed and hits > best_score:
+                        best_score = hits
+                        best_match = (item, sentence)
+
+        if best_match is not None:
+            item, sentence = best_match
+            return Analysis(
+                status="VERIFIED",
+                severity="LOW",
+                evidence_id=item["id"],
+                source_url=item["source_url"],
+                verbatim_quote=sentence,
+                confidence=0.75,
+                rationale="Deterministic fallback matched explicit supporting language in retrieved vendor policy.",
+            )
+
+        return Analysis(
+            status="UNVERIFIED",
+            severity="MEDIUM",
+            evidence_id=None,
+            source_url=None,
+            verbatim_quote=None,
+            confidence=0.0,
+            rationale="Insufficient eligible evidence; investigation required.",
+        )
+
     async def analyze(self, claim, evidence):
         if not self.mock:
-            return await self._structured(Analysis, "Assess this one claim against supplied evidence. Return UNVERIFIED if no exact citation supports the decision.", {"claim":claim,"evidence":evidence})
+            compacted = _compact_evidence_for_claim(claim, evidence)
+            return await self._structured(Analysis, "Assess this one claim against supplied evidence. Return UNVERIFIED if no exact citation supports the decision.", {"claim":claim,"evidence":compacted})
         return self.mock_analyze(claim, evidence)
 
     def mock_redline(self, finding):

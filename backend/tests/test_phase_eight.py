@@ -585,3 +585,93 @@ async def test_live_discovery_fallback_on_map_timeout_and_no_error_cache_poisoni
         assert cache_rows == []  # Transient timeout must never poison 7-day olostep_cache
     finally:
         await engine.dispose()
+
+
+async def test_live_audit_with_503_504_gemini_outage_completes_partner_review(tmp_path):
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'llm_outage.db'}",
+        olostep_mode="live",
+        olostep_api_key=SecretStr("live-olostep-key"),
+        llm_mode="live",
+        llm_api_key=SecretStr("live-gemini-key"),
+        app_env="test",
+    )
+    engine = build_engine(settings)
+    await migrate(engine)
+    eid = "live-gemini-503-504"
+    async with engine.begin() as conn:
+        await conn.execute(
+            engagements.insert().values(
+                id=eid,
+                code="KLK-2026-LLM503",
+                vendor_name="Anthropic",
+                target_url="https://www.anthropic.com",
+                framework="DPDP",
+                questionnaire_json=[
+                    {
+                        "control_id": "DPDP-SEC.16",
+                        "text": "Personal data of Indian users is stored strictly inside India and is never transferred internationally.",
+                        "source_url": "https://www.anthropic.com/questionnaire",
+                    },
+                    {
+                        "control_id": "DPDP-BREACH",
+                        "text": "Personal data breaches are notified to affected customers promptly.",
+                        "source_url": "https://www.anthropic.com/questionnaire",
+                    },
+                ],
+                status="DRAFT",
+                data={"mode": "live", "signed": False, "release_authorized": False},
+            )
+        )
+
+    def olostep_handler(request):
+        if request.url.path == "/v1/maps":
+            return httpx.Response(200, json={"urls": ["https://www.anthropic.com/legal/privacy"]})
+        if request.url.path == "/v1/scrapes":
+            return httpx.Response(200, json={
+                "result": {
+                    "markdown_content": (
+                        "When you use Claude, your personal data may be transferred to and processed in the United States and other countries.\n"
+                        + ("General background text. " * 1500)
+                    )
+                }
+            })
+        if request.url.path == "/v1/searches":
+            return httpx.Response(200, json={"result": {"links": []}})
+        if request.url.path == "/v1/answers":
+            return httpx.Response(200, json={"result": {"json_content": {"summary": "Clean"}, "sources": []}})
+        raise AssertionError(f"Unexpected path {request.url.path}")
+
+    async def public_dns(_host):
+        return ["93.184.216.34"]
+
+    async def outage_gemini(**_kw):
+        raise RuntimeError("503 UNAVAILABLE / 504 DEADLINE_EXCEEDED")
+
+    from app.services.llm_client import _compact_evidence_for_claim
+    compacted = _compact_evidence_for_claim(
+        {"text": "stored strictly inside India"},
+        [{"id": "e1", "source_url": "https://x.test", "markdown_content": "Para one. " * 4000}],
+    )
+    assert len(compacted[0]["markdown_content"]) <= 8000
+
+    orchestrator = Orchestrator(
+        engine,
+        settings,
+        EventBus(engine),
+        llm=LLMClient(settings, generate=outage_gemini),
+        gateway_factory=lambda s, eng_id: OlostepGateway(
+            engine, s, eng_id, transport=httpx.MockTransport(olostep_handler), resolver=public_dns, clock=lambda: NOW
+        ),
+    )
+    try:
+        await orchestrator.run(eid)
+        async with engine.connect() as conn:
+            row = dict((await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().one())
+            f_rows = [dict(r) for r in (await conn.execute(select(findings).where(findings.c.engagement_id == eid))).mappings()]
+
+        assert row["status"] == "AWAITING_PARTNER_REVIEW"
+        assert any(f["control_id"] == "DPDP-SEC.16" and f["status"] == "CONTRADICTED" for f in f_rows)
+    finally:
+        await orchestrator.llm.close()
+        await engine.dispose()
