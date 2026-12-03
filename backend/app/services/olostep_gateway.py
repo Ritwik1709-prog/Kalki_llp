@@ -282,28 +282,48 @@ class OlostepGateway:
             raise ValueError
         if endpoint == "/v1/maps":
             urls = body["urls"]
-            if not isinstance(urls, list) or len(urls) > parameters["top_n"]:
+            if not isinstance(urls, list):
                 raise ValueError
+            safe_urls = []
             for url in urls:
-                url_host(url)
-            return WebData(urls=urls)
+                if not isinstance(url, str):
+                    continue
+                try:
+                    url_host(url)
+                    safe_urls.append(url)
+                except UnsafeURL:
+                    continue
+                if len(safe_urls) >= parameters["top_n"]:
+                    break
+            return WebData(urls=safe_urls)
         if endpoint == "/v1/scrapes":
             res = body["result"]
-            markdown = res["markdown_content"]
+            markdown = res.get("markdown_content")
             if not isinstance(markdown, str) or not markdown.strip():
                 raise ValueError
-            screenshot_url = res.get("screenshot_url")
-            if screenshot_url is not None:
-                if not isinstance(screenshot_url, str):
+            raw_shot = res.get("screenshot_url") or res.get("screenshot_hosted_url")
+            if raw_shot is None and isinstance(res.get("screenshot"), dict):
+                raw_shot = res["screenshot"].get("url")
+            elif raw_shot is None and isinstance(res.get("screenshot"), str):
+                raw_shot = res.get("screenshot")
+            if raw_shot is not None:
+                if not isinstance(raw_shot, str):
                     raise ValueError
                 try:
-                    url_host(screenshot_url)
+                    url_host(raw_shot)
                 except UnsafeURL:
                     raise ValueError from None
-            return WebData(markdown_content=markdown, screenshot_url=screenshot_url)
+            return WebData(markdown_content=markdown, screenshot_url=raw_shot)
         if endpoint == "/v1/answers":
             res = body["result"]
-            ans = res.get("json_content") if res.get("json_content") is not None else res.get("markdown_content")
+            ans = res.get("json_content")
+            if isinstance(ans, str):
+                try:
+                    ans = json.loads(ans)
+                except ValueError:
+                    pass
+            if ans is None:
+                ans = res.get("markdown_content") if res.get("markdown_content") is not None else res.get("answer")
             if ans is None:
                 raise ValueError
             raw_sources = res.get("sources") or []
@@ -311,12 +331,14 @@ class OlostepGateway:
                 raise ValueError
             sources = []
             for item in raw_sources[:20]:
-                u = item if isinstance(item, str) else item["url"]
+                u = item if isinstance(item, str) else (item.get("url") if isinstance(item, dict) else None)
+                if not isinstance(u, str):
+                    continue
                 try:
                     url_host(u)
+                    sources.append(u)
                 except UnsafeURL:
-                    raise ValueError from None
-                sources.append(u)
+                    continue
             return WebData(answer_result=ans, sources=sources)
         if endpoint == "/v1/monitors":
             mid = body.get("id") or (body.get("result") or {}).get("id")
@@ -324,8 +346,23 @@ class OlostepGateway:
                 raise ValueError
             return WebData(monitor_id=mid)
         links = body["result"]["links"]
-        if not isinstance(links, list) or len(links) > parameters["limit"]:
+        if not isinstance(links, list):
             raise ValueError
+        hits = []
         for link in links:
-            url_host(link["url"])
-        return WebData(links=[SearchHit(url=link["url"], title=link["title"], description=link["description"]) for link in links])
+            if not isinstance(link, dict) or not isinstance(link.get("url"), str):
+                continue
+            try:
+                url_host(link["url"])
+            except UnsafeURL:
+                continue
+            hits.append(
+                SearchHit(
+                    url=link["url"],
+                    title=str(link.get("title") or link["url"])[:300],
+                    description=str(link.get("description") or link.get("snippet") or "")[:1000],
+                )
+            )
+            if len(hits) >= parameters["limit"]:
+                break
+        return WebData(links=hits)

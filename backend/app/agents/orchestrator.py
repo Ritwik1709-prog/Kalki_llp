@@ -39,6 +39,18 @@ class IntakeAgent:
             raise ValueError("Invalid atomic questionnaire")
         return [c.model_dump() for c in claims]
 
+def same_vendor_domain(candidate_host: str, target_host: str) -> bool:
+    """Match apex, www., or dedicated compliance subdomains of the exact target domain."""
+    cand_apex = candidate_host.removeprefix("www.")
+    targ_apex = target_host.removeprefix("www.")
+    if cand_apex == targ_apex:
+        return True
+    return any(
+        cand_apex == f"{sub}.{targ_apex}"
+        for sub in ("privacy", "security", "trust", "legal", "docs", "compliance")
+    )
+
+
 class DiscoveryAgent:
     async def run(self, row, gateway, llm, *, call_llm=None):
         mapped = await gateway.map_site(row["target_url"])
@@ -46,17 +58,24 @@ class DiscoveryAgent:
             raise GatewayError("Discovery unavailable")
         host = url_host(row["target_url"])
         tokens = ("privacy", "security", "terms", "trust", "subprocessors", "dpa", "cookies", "compliance", "legal", "gdpr", "dpdp", "soc2")
-        candidates = []
-        for url in mapped.urls:
-            if url_host(url) == host and any(path in urlsplit(url).path.lower() for path in tokens):
-                candidates.append(url)
+        same_domain = [url for url in mapped.urls if same_vendor_domain(url_host(url), host)]
+        candidates = [
+            url for url in same_domain
+            if any(path in urlsplit(url).path.lower() for path in tokens)
+        ]
         candidates = list(dict.fromkeys(candidates))[:50]
+        if not candidates:
+            # Fall back to discovered same-domain pages or target URL itself so small/SPA sites still scrape cleanly.
+            candidates = list(dict.fromkeys(same_domain[:5])) or [row["target_url"]]
         if call_llm is not None:
             ranked = await call_llm("DISCOVERY", "rank_urls", candidates)
         else:
             ranked = await llm.rank_urls(candidates)
         # A model can only select from already-discovered, validated URLs.
-        return list(dict.fromkeys(url for url in ranked.urls if url in candidates))[:12], mapped
+        selected = list(dict.fromkeys(url for url in ranked.urls if url in candidates))[:12]
+        if not selected:
+            selected = candidates[:5]
+        return selected, mapped
 
 class InvestigatorAgent:
     async def run(self, urls, row, gateway):
@@ -312,7 +331,16 @@ class Orchestrator:
             risk = await RedlineAgent().run(collected, active_llm, call_llm=call_llm)
             risk = max(risk,30 if gaps else 0)
             review = any(f["severity"] in {"HIGH","CRITICAL"} or f.get("redline_proposed") for f in collected)
-            terminal = "AWAITING_PARTNER_REVIEW" if review else "FAILED_GRACEFULLY" if gaps or any(f["severity"]!="LOW" for f in collected) else "DELIVERED"
+            if review:
+                terminal = "AWAITING_PARTNER_REVIEW"
+            elif gaps or any(f["severity"] != "LOW" for f in collected):
+                # In live audits where real evidence yielded findings, pause for Partner sign-off on open leads/gaps rather than failing.
+                if mode != "replay" and not is_synthetic and collected:
+                    terminal = "AWAITING_PARTNER_REVIEW"
+                else:
+                    terminal = "FAILED_GRACEFULLY"
+            else:
+                terminal = "DELIVERED"
             await self._finish(eid,row,collected,gaps,risk,terminal,start,regulatory_intel=regulatory_intel,llm_used=active_llm)
         except asyncio.CancelledError:
             await self._fail(eid,row,collected,gaps,start,"Execution cancelled; evidence retained.")

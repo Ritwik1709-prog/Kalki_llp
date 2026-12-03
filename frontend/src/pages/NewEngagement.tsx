@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
   ChevronDown,
   Globe,
-  Info,
   Play,
   Plus,
   RefreshCw,
@@ -119,6 +118,7 @@ export default function NewEngagement() {
   const [framework, setFramework] = useState<Framework>("SOC2");
   const [geoCloakingCheck, setGeoCloakingCheck] = useState(false);
   const [executionMode, setExecutionMode] = useState<OlostepMode>("replay");
+  const modeTouchedRef = useRef(false);
   const [claims, setClaims] = useState<ClaimDraft[]>(() => [
     makeDraft(0, defaultClaimSource("https://"), "SOC2-CC6.1", ""),
   ]);
@@ -131,8 +131,8 @@ export default function NewEngagement() {
 
   const handleHealthUpdate = useCallback((nextHealth: HealthResponse | null) => {
     setHealth(nextHealth);
-    if (nextHealth?.olostep_mode === "live") {
-      setExecutionMode("replay");
+    if (!modeTouchedRef.current) {
+      setExecutionMode(nextHealth?.olostep_mode === "live" ? "live" : "replay");
     }
   }, []);
 
@@ -417,12 +417,13 @@ export default function NewEngagement() {
         <section className="intake-panel" role="tabpanel" aria-label="Custom vendor audit">
           <form className="custom-audit-form" onSubmit={handleCustomSubmit} noValidate>
             {serverMode !== "live" ? (
-              <div className="info-banner" role="note">
-                <Info size={16} />
+              <div className="warning-banner" role="note">
+                <AlertTriangle size={16} />
                 <span>
-                  Server is running in <strong>{serverMode.toUpperCase()}</strong> mode. Custom URLs
-                  only succeed if already cached; uncached live scraping requires server{" "}
-                  <code>OLOSTEP_MODE=live</code>.
+                  Backend is currently running in <strong>{serverMode.toUpperCase()}</strong> mode.
+                  External live domains will fail with <code>ReplayMiss</code> unless cached; set{" "}
+                  <code>OLOSTEP_MODE=live</code> and <code>OLOSTEP_API_KEY</code> on the backend
+                  (or Render) to scrape any live website.
                 </span>
               </div>
             ) : (
@@ -441,7 +442,10 @@ export default function NewEngagement() {
                         type="button"
                         aria-pressed={executionMode === m}
                         className={`seg-btn ${executionMode === m ? "is-active" : ""}`}
-                        onClick={() => setExecutionMode(m)}
+                        onClick={() => {
+                          modeTouchedRef.current = true;
+                          setExecutionMode(m);
+                        }}
                       >
                         {m.toUpperCase()}
                       </button>

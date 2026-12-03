@@ -415,3 +415,101 @@ async def test_orchestrator_exception_exposes_redacted_error_detail(tmp_path):
         assert "RuntimeError: Synthetic map boom diagnostic" in err_steps[0]["payload_json"]["error"]
     finally:
         await engine.dispose()
+
+
+async def test_live_discovery_subdomains_and_flexible_olostep_parsing(tmp_path):
+    settings = Settings(
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'liveparse.db'}",
+        olostep_mode="live",
+        olostep_api_key=SecretStr("live-olostep-key"),
+        llm_mode="mock",
+        app_env="test",
+    )
+    engine = build_engine(settings)
+    await migrate(engine)
+    eid = "live-subdomain-anthropic"
+    async with engine.begin() as conn:
+        await conn.execute(
+            engagements.insert().values(
+                id=eid,
+                code="KLK-2026-LIVEPARS",
+                vendor_name="Anthropic",
+                target_url="https://www.anthropic.com",
+                framework="DPDP",
+                questionnaire_json=[
+                    {
+                        "control_id": "SOC2-CC6.1",
+                        "text": "Customer data is encrypted at rest using AES-256.",
+                        "source_url": "https://www.anthropic.com/questionnaire",
+                    }
+                ],
+                status="DRAFT",
+                data={"mode": "live", "signed": False, "release_authorized": False},
+            )
+        )
+
+    def handler(request):
+        body = json.loads(request.content)
+        if request.url.path == "/v1/maps":
+            return httpx.Response(200, json={
+                "urls": [
+                    "https://anthropic.com/legal/privacy",
+                    "https://trust.anthropic.com/security",
+                    "mailto:legal@anthropic.com",
+                    "https://evil-unrelated.test/privacy",
+                ]
+            })
+        if request.url.path == "/v1/scrapes":
+            return httpx.Response(200, json={
+                "result": {
+                    "markdown_content": "All customer data stored in production databases is encrypted at rest using AES-256.",
+                    "screenshot_hosted_url": "https://shots.olostep.com/anthropic-shot.png",
+                }
+            })
+        if request.url.path == "/v1/searches":
+            return httpx.Response(200, json={
+                "result": {
+                    "links": [
+                        {
+                            "url": "https://news.example.com/anthropic-audit",
+                            "title": "Enterprise compliance update",
+                            "snippet": "Snippet key instead of description",
+                        }
+                    ]
+                }
+            })
+        if request.url.path == "/v1/answers":
+            return httpx.Response(200, json={
+                "result": {
+                    "json_content": json.dumps({"regulatory_fines": [], "enforcement_summary": "No fines recorded."}),
+                    "sources": [{"url": "https://anthropic.com/legal/privacy"}],
+                }
+            })
+        raise AssertionError(f"Unexpected endpoint {request.url.path}: {body}")
+
+    async def public_dns(_host):
+        return ["93.184.216.34"]
+
+    orchestrator = Orchestrator(
+        engine,
+        settings,
+        EventBus(engine),
+        gateway_factory=lambda s, eng_id: OlostepGateway(
+            engine, s, eng_id, transport=httpx.MockTransport(handler), resolver=public_dns, clock=lambda: NOW
+        ),
+    )
+    try:
+        await orchestrator.run(eid)
+        async with engine.connect() as conn:
+            row = dict((await conn.execute(select(engagements).where(engagements.c.id == eid))).mappings().one())
+            ev_rows = [dict(r) for r in (await conn.execute(select(evidence_items).where(evidence_items.c.engagement_id == eid))).mappings()]
+
+        assert row["status"] == "AWAITING_PARTNER_REVIEW"
+        urls = {e["source_url"] for e in ev_rows}
+        assert "https://anthropic.com/legal/privacy" in urls
+        assert "https://trust.anthropic.com/security" in urls
+        assert "https://evil-unrelated.test/privacy" not in urls
+        assert all(e.get("screenshot_url") == "https://shots.olostep.com/anthropic-shot.png" for e in ev_rows)
+        assert row["data"]["regulatory_intel"]["answer"]["enforcement_summary"] == "No fines recorded."
+    finally:
+        await engine.dispose()
