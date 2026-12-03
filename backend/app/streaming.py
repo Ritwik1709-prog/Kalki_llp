@@ -68,9 +68,13 @@ def _clean_text(value: object, *, max_len: int | None = None, collapse_ws: bool 
     if collapse_ws:
         text = re.sub(r"[#*_`]+(?=\s|$)|^\s*[#>*\-]+\s*", "", text, flags=re.M)
         text = re.sub(r"\s+", " ", text).strip()
+    non_latin = sum(1 for ch in text if ord(ch) > 255 and ch not in "\n\t")
     # Replace characters outside Helvetica WinAnsi/Latin-1 range so ReportLab never emits tofu boxes
     text = "".join(ch if 32 <= ord(ch) <= 255 or ch in "\n\t" else " " for ch in text)
     text = re.sub(r" {2,}", " ", text).strip()
+    latin_letters = sum(1 for ch in text if ch.isalpha())
+    if non_latin >= 4 and (latin_letters < 8 or non_latin > latin_letters):
+        return "[Non-Latin script content - inspect source URL directly]"
     if max_len is not None and len(text) > max_len:
         text = text[: max_len - 3].rstrip() + "..."
     return text
@@ -178,7 +182,7 @@ def _build_structured_story(doc_data: dict) -> list:
     # Executive Title
     vendor = _clean_text(eng.get("vendor_name") or "Unknown Vendor")
     code = _clean_text(eng.get("code") or eng.get("id") or "N/A")
-    story.append(_p(f"{vendor} — Compliance Audit Dossier", title_style))
+    story.append(_p(f"{vendor} - Compliance Audit Dossier", title_style))
     story.append(
         _p(
             f"Engagement {code}  |  Framework: {eng.get('framework') or 'N/A'}  |  Version v{eng.get('version')}",
@@ -195,7 +199,7 @@ def _build_structured_story(doc_data: dict) -> list:
         [_p("TARGET URL", label_style), _p(eng.get("target_url") or "N/A", url_style), _p("REVIEWED VERSION", label_style), _p(f"v{eng.get('version')}", body_style)],
         [_p("RISK SCORE", label_style), _p(risk_label, label_style), _p("CREDITS LOGGED", label_style), _p(f"{eng.get('credits_used', 0)} CR", body_style)],
     ]
-    meta_table = Table(meta_rows, colWidths=[95, 180, 95, 145], hAlign="LEFT")
+    meta_table = Table(meta_rows, colWidths=[112, 163, 110, 130], hAlign="LEFT")
     meta_table.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
@@ -425,8 +429,6 @@ def _build_structured_story(doc_data: dict) -> list:
 
     # Section 5: Cryptographic Managing Partner Sign-Off
     story.append(Spacer(1, 4))
-    story.append(HRFlowable(width="100%", thickness=0.8, color=colors.HexColor("#0F172A")))
-    story.append(_p("5. Cryptographic Managing Partner Sign-Off", section_style))
     sign_rows = [
         [_p("MANAGING PARTNER", label_style), _p(signoff.get("partner") or "N/A", body_style)],
         [_p("DECIDED AT", label_style), _p(signoff.get("decided_at") or "N/A", mono_style)],
@@ -448,7 +450,13 @@ def _build_structured_story(doc_data: dict) -> list:
         ("LEFTPADDING", (0, 0), (-1, -1), 7),
         ("RIGHTPADDING", (0, 0), (-1, -1), 7),
     ]))
-    story.append(KeepTogether([sign_table]))
+    story.append(
+        KeepTogether([
+            HRFlowable(width="100%", thickness=0.8, color=colors.HexColor("#0F172A")),
+            _p("5. Cryptographic Managing Partner Sign-Off", section_style),
+            sign_table,
+        ])
+    )
     return story
 
 
