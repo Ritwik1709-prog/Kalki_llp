@@ -12,7 +12,7 @@ from ..schemas import StrictModel, Framework, Claim
 from ..models import engagements, agent_steps, evidence_items, findings, approval_gates, audit_logs, policy_monitors, identifier, utcnow
 from ..presets import load_fixtures
 from ..services.auth import PartnerIdentity, require_partner
-from ..services.dossier import build_dossier_lines, compute_evidence_version, filter_active_findings
+from ..services.dossier import build_dossier_document, build_dossier_lines, compute_evidence_version, filter_active_findings
 from ..services.drift import apply_policy_drift
 from ..services.olostep_gateway import OlostepGateway, GatewayError, ReplayMiss, url_host, UnsafeURL
 from ..streaming import pdf_response, sse_response
@@ -678,8 +678,8 @@ async def export_dossier(
             ).mappings()
         ]
     code = (row.get("code") or eid).replace('"', "")
-    lines = build_dossier_lines(row, active_findings, evidence_rows, gate, unresolved, monitor_rows=monitor_rows)
-    return pdf_response(lines, filename=f"kalki-{code}-v{row['version']}-signed.pdf")
+    doc_payload = build_dossier_document(row, active_findings, evidence_rows, gate, unresolved, monitor_rows=monitor_rows)
+    return pdf_response(doc_payload, filename=f"kalki-{code}-v{row['version']}-signed.pdf")
 
 
 @router.get("/{eid}/dossier.json")

@@ -63,6 +63,72 @@ def compute_evidence_version(
     return hashlib.sha256(encoded).hexdigest()
 
 
+def build_dossier_document(
+    engagement_row: dict,
+    findings_rows: list[dict],
+    evidence_rows: list[dict],
+    gate_row: dict,
+    unresolved_gaps: list,
+    monitor_rows: list[dict] | None = None,
+) -> dict:
+    """Build structured, human-readable dossier sections for formatted ReportLab PDF output."""
+    data = engagement_row.get("data") or {}
+    evidence_by_id = {e.get("id"): e for e in evidence_rows}
+    active_findings = filter_active_findings(findings_rows, engagement_row.get("version"))
+
+    formatted_findings = []
+    for finding in active_findings:
+        citations = finding.get("citations") or []
+        web_cite = citations[0] if citations else {}
+        ev = evidence_by_id.get(web_cite.get("evidence_id"), {})
+        formatted_findings.append(
+            {
+                "control_id": finding.get("control_id") or "N/A",
+                "status": finding.get("status") or "UNVERIFIED",
+                "severity": finding.get("severity") or "MEDIUM",
+                "claim_text": finding.get("claim_text") or "N/A",
+                "verbatim_quote": finding.get("verbatim_quote") or "N/A",
+                "source_url": finding.get("source_url") or web_cite.get("source_url") or "N/A",
+                "jurisdiction": ev.get("jurisdiction") or "GLOBAL",
+                "has_screenshot": bool(ev.get("screenshot_url")),
+                "retrieved_at": web_cite.get("retrieved_at") or ev.get("retrieved_at") or "N/A",
+                "content_sha256": web_cite.get("content_sha256") or ev.get("content_sha256") or "N/A",
+                "redline_original": finding.get("redline_original"),
+                "redline_proposed": finding.get("redline_proposed"),
+            }
+        )
+
+    gap_items = []
+    adverse_leads = []
+    for gap in unresolved_gaps or []:
+        if not isinstance(gap, dict):
+            gap_items.append({"reason": str(gap)})
+            continue
+        leads = gap.get("leads")
+        if isinstance(leads, list) and leads:
+            adverse_leads.extend(lead for lead in leads if isinstance(lead, dict))
+        else:
+            gap_items.append(gap)
+
+    return {
+        "engagement": engagement_row,
+        "findings": formatted_findings,
+        "regulatory_intel": data.get("regulatory_intel"),
+        "monitors": monitor_rows or [],
+        "gap_items": gap_items,
+        "adverse_leads": adverse_leads,
+        "signoff": {
+            "partner": gate_row.get("decided_by") or gate_row.get("reviewer"),
+            "decided_at": gate_row.get("decided_at") or gate_row.get("reviewed_at"),
+            "rationale": gate_row.get("rationale") or "",
+            "reviewed_version": gate_row.get("reviewed_version"),
+            "evidence_version": gate_row.get("evidence_version"),
+            "audit_head": engagement_row.get("audit_head") or "N/A",
+            "signature_sha256": data.get("signature_sha256") or "N/A",
+        },
+    }
+
+
 def build_dossier_lines(
     engagement_row: dict,
     findings_rows: list[dict],

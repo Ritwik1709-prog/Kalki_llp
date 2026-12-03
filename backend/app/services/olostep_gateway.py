@@ -9,6 +9,7 @@ import socket
 import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
+from weakref import WeakKeyDictionary
 import httpx
 from pydantic import ValidationError
 from sqlalchemy import select, update
@@ -104,6 +105,22 @@ def prompt_safe_evidence(original):
 def injection_detected(original):
     return bool(re.search(r"ignore\s+(all\s+)?previous\s+instructions|set\s+risk_score|system\s*prompt", original, re.I))
 
+_SQLITE_LOCKS: WeakKeyDictionary = WeakKeyDictionary()
+
+
+def _sqlite_write_lock(engine):
+    loop = asyncio.get_running_loop()
+    per_loop = _SQLITE_LOCKS.get(loop)
+    if per_loop is None:
+        per_loop = WeakKeyDictionary()
+        _SQLITE_LOCKS[loop] = per_loop
+    lock = per_loop.get(engine)
+    if lock is None:
+        lock = asyncio.Lock()
+        per_loop[engine] = lock
+    return lock
+
+
 async def store_cache(conn, key, endpoint, source, data, retrieved_at, provenance):
     insert = postgres_insert if conn.dialect.name == "postgresql" else sqlite_insert
     values = dict(cache_key_sha256=key, endpoint=endpoint, request_url=source, source_url=source,
@@ -168,6 +185,12 @@ class OlostepGateway:
             raise GatewayError("Unsupported monitor frequency")
         return await self._request("/v1/monitors", {"url": url, "webhook_url": webhook_url, "frequency": frequency}, url)
 
+    def _db_write(self):
+        if self.engine.dialect.name == "sqlite":
+            return _sqlite_write_lock(self.engine)
+        from contextlib import nullcontext
+        return nullcontext()
+
     async def _reserve(self, endpoint, cost, cache_hit=False):
         if type(cost) is not int or cost < 0 or (not cache_hit and cost == 0):
             raise GatewayError("Unknown operation cost; dispatch blocked")
@@ -176,21 +199,23 @@ class OlostepGateway:
         conditions = [engagements.c.id == self.engagement_id]
         if cap is not None:
             conditions.append(engagements.c.credits_used + cost <= cap)
-        async with self.engine.begin() as conn:
-            changed = await conn.execute(update(engagements).where(*conditions).values(
-                credits_used=engagements.c.credits_used + cost, updated_at=utcnow()).returning(engagements.c.id))
-            if changed.scalar_one_or_none() is None:
-                raise BudgetExceeded("Engagement missing or credit cap exceeded")
-            await conn.execute(credit_ledger.insert().values(id=entry_id, engagement_id=self.engagement_id,
-                endpoint=endpoint, credits_consumed=cost, cache_hit=cache_hit, mode=self.settings.olostep_mode,
-                outcome="cache_hit" if cache_hit else "reserved"))
+        async with self._db_write():
+            async with self.engine.begin() as conn:
+                changed = await conn.execute(update(engagements).where(*conditions).values(
+                    credits_used=engagements.c.credits_used + cost, updated_at=utcnow()).returning(engagements.c.id))
+                if changed.scalar_one_or_none() is None:
+                    raise BudgetExceeded("Engagement missing or credit cap exceeded")
+                await conn.execute(credit_ledger.insert().values(id=entry_id, engagement_id=self.engagement_id,
+                    endpoint=endpoint, credits_consumed=cost, cache_hit=cache_hit, mode=self.settings.olostep_mode,
+                    outcome="cache_hit" if cache_hit else "reserved"))
         # Commit before dispatch; crashes/cancellation leave the reservation spent.
         return entry_id
 
     async def _complete(self, entry_id, outcome, status_code, start):
-        async with self.engine.begin() as conn:
-            await conn.execute(update(credit_ledger).where(credit_ledger.c.id == entry_id).values(
-                outcome=outcome, status_code=status_code, latency_ms=max(0, int((time.monotonic()-start)*1000))))
+        async with self._db_write():
+            async with self.engine.begin() as conn:
+                await conn.execute(update(credit_ledger).where(credit_ledger.c.id == entry_id).values(
+                    outcome=outcome, status_code=status_code, latency_ms=max(0, int((time.monotonic()-start)*1000))))
 
     async def _result(self, data, key, source, retrieved_at, provenance, cache_hit, credits, *, jurisdiction=None, diagnostic_code=None):
         if data.screenshot_url is not None:
@@ -200,14 +225,15 @@ class OlostepGateway:
         evidence_id = None
         if data.status == "ok" and data.markdown_content is not None:
             evidence_id = identifier()
-            async with self.engine.begin() as conn:
-                await conn.execute(evidence_items.insert().values(id=evidence_id, engagement_id=self.engagement_id,
-                    source_url=source, page_type=urlsplit(source).path.strip("/") or "home",
-                    jurisdiction=jurisdiction or "GLOBAL", screenshot_url=data.screenshot_url,
-                    markdown_content=data.markdown_content,
-                    content_sha256=hashlib.sha256(data.markdown_content.encode()).hexdigest(),
-                    injection_detected=injection_detected(data.markdown_content), cache_hit=cache_hit,
-                    cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance))
+            async with self._db_write():
+                async with self.engine.begin() as conn:
+                    await conn.execute(evidence_items.insert().values(id=evidence_id, engagement_id=self.engagement_id,
+                        source_url=source, page_type=urlsplit(source).path.strip("/") or "home",
+                        jurisdiction=jurisdiction or "GLOBAL", screenshot_url=data.screenshot_url,
+                        markdown_content=data.markdown_content,
+                        content_sha256=hashlib.sha256(data.markdown_content.encode()).hexdigest(),
+                        injection_detected=injection_detected(data.markdown_content), cache_hit=cache_hit,
+                        cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance))
         return GatewayResult(**data.model_dump(), cache_hit=cache_hit, credits_consumed=credits,
             cache_key_sha256=key, retrieved_at=retrieved_at, provenance=provenance,
             evidence_id=evidence_id, jurisdiction=jurisdiction, diagnostic_code=diagnostic_code)
@@ -282,8 +308,9 @@ class OlostepGateway:
                 continue
             retrieved_at = self.clock().isoformat()
             if data.status in {"ok", "not_found"}:
-                async with self.engine.begin() as conn:
-                    await store_cache(conn, key, endpoint, source, data.model_dump(), retrieved_at, "olostep")
+                async with self._db_write():
+                    async with self.engine.begin() as conn:
+                        await store_cache(conn, key, endpoint, source, data.model_dump(), retrieved_at, "olostep")
             return await self._result(data, key, source, retrieved_at, "olostep", False, credits, jurisdiction=jurisdiction, diagnostic_code=diag)
         raise GatewayError("Bounded attempts exhausted")
 
