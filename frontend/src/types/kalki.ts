@@ -345,8 +345,6 @@ export interface BoundaryTelemetry {
   budget_total: 5000;
   budget_remaining: number;
   olostep_mode: OlostepMode;
-  llm_configured: boolean;
-  llm_model: string;
   latest_eval_pass_rate_pct: number | null;
   latest_eval_injection_immunity_pct: number | null;
   recent_signals: BoundarySignal[];
@@ -377,8 +375,5 @@ export interface TrustBoundarySynthesis {
 export interface BoundaryHypothesisResponse {
   telemetry: BoundaryTelemetry;
   synthesis: TrustBoundarySynthesis;
-  llm_mode: "live" | "mock" | "fallback";
-  model: string;
-  fallback_reason: string | null;
   generated_at: string;
 }

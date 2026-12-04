@@ -279,6 +279,8 @@ def test_gemini_schema_sanitizer_and_replay_skips_live_llm(tmp_path):
         assert "$defs" not in serialized
         assert '"$ref"' not in serialized
         assert "anyOf" not in serialized
+    tb_schema = sanitize_gemini_schema(TrustBoundarySynthesis.model_json_schema())
+    assert "title" in tb_schema["properties"]["hypotheses"]["items"]["properties"]
 
     # Even with llm_mode="auto" + live API key, synthetic replay presets use deterministic mock evaluation
     cfg = Settings(
@@ -697,16 +699,16 @@ def test_trust_boundary_telemetry_and_live_gemini_hypothesis(tmp_path):
             json={"focus_hypothesis": "Prompt-injection isolation verification"},
         )
         assert mock_hyp.status_code == 200
-        assert mock_hyp.json()["llm_mode"] == "mock"
         assert len(mock_hyp.json()["synthesis"]["layer_narratives"]) == 4
+        assert "gemini" not in json.dumps(mock_hyp.json()).lower()
 
-        # Live Gemini path using injected async generator verifying untrusted wrapping
+        # Live model path using injected async generator verifying untrusted wrapping
         captured = {}
 
         async def live_gemini(**kwargs):
             captured.update(kwargs)
             return json.dumps({
-                "executive_description": "Live Gemini verified one quarantined prompt-injection attempt and active Partner Gate hold.",
+                "executive_description": "Live synthesis verified one quarantined prompt-injection attempt and active Partner Gate hold.",
                 "posture_verdict": "CONTAINMENT_ACTIVE",
                 "layer_narratives": [
                     {"layer": "UNTRUSTED_INGESTION", "status_label": "1 QUARANTINED", "description": "Outer ingestion wall neutralized directive injection."},
@@ -755,7 +757,8 @@ def test_trust_boundary_telemetry_and_live_gemini_hypothesis(tmp_path):
         )
         assert live_hyp.status_code == 200
         body = live_hyp.json()
-        assert body["llm_mode"] == "live"
         assert body["synthesis"]["posture_verdict"] == "CONTAINMENT_ACTIVE"
+        assert "Live synthesis verified" in body["synthesis"]["executive_description"]
         assert "<UNTRUSTED_WEB_EVIDENCE>" in captured["contents"]
         assert "live-gemini-secret-key" not in json.dumps(body)
+        assert "gemini" not in json.dumps(body).lower()

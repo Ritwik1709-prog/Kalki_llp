@@ -98,11 +98,14 @@ def sanitize_gemini_schema(raw_schema: dict) -> dict:
     defs = dict(raw_schema.get("$defs") or raw_schema.get("definitions") or {})
     strip_keys = {"$schema", "$defs", "definitions", "additionalProperties", "title", "default"}
 
-    def _walk(node):
+    def _walk(node, *, in_properties_map: bool = False):
         if isinstance(node, list):
             return [_walk(item) for item in node]
         if not isinstance(node, dict):
             return node
+
+        if in_properties_map:
+            return {prop_name: _walk(prop_schema) for prop_name, prop_schema in node.items()}
 
         if "$ref" in node:
             ref_name = str(node["$ref"]).rsplit("/", 1)[-1]
@@ -116,7 +119,7 @@ def sanitize_gemini_schema(raw_schema: dict) -> dict:
         for k, v in node.items():
             if k in strip_keys:
                 continue
-            out[k] = _walk(v)
+            out[k] = _walk(v, in_properties_map=(k == "properties"))
 
         if "anyOf" in out and isinstance(out["anyOf"], list):
             branches = out["anyOf"]

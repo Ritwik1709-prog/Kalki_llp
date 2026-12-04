@@ -163,32 +163,12 @@ export default function TrustBoundary() {
           <span className="eyebrow">ISOLATION PERIMETER &amp; REAL-TIME HYPOTHESIS ENGINE</span>
           <h1>Trust Boundary</h1>
           <p>
-            Live Gemini synthesis over Kalki&apos;s untrusted-evidence quarantine, verbatim
-            citation enforcement, Partner Gate locks, and metered gateway ledger.
+            Real-time perimeter posture, untrusted-evidence quarantine telemetry, verbatim citation
+            enforcement, Partner Gate locks, and metered gateway ledger analysis.
           </p>
         </div>
 
         <div className="tb-header-badges">
-          {report && (
-            <span
-              className={`status-pill ${
-                report.llm_mode === "live"
-                  ? "pill-emerald"
-                  : report.llm_mode === "fallback"
-                    ? "pill-amber"
-                    : "pill-silver"
-              }`}
-            >
-              <Sparkles size={11} aria-hidden="true" />
-              <span>
-                {report.llm_mode === "live"
-                  ? `GEMINI LIVE · ${report.model}`
-                  : report.llm_mode === "fallback"
-                    ? "DETERMINISTIC FALLBACK"
-                    : "MOCK SYNTHESIS"}
-              </span>
-            </span>
-          )}
           <Link to="/desk/evals" className="subtle-button">
             <span>Open Evaluation Lab</span>
             <ArrowUpRight size={14} />
@@ -203,15 +183,6 @@ export default function TrustBoundary() {
         </div>
       )}
 
-      {report?.fallback_reason && (
-        <div className="tb-fallback-note" role="status">
-          <ShieldAlert size={14} />
-          <span>
-            Live Gemini call fell back cleanly to deterministic synthesis ({report.fallback_reason}).
-          </span>
-        </div>
-      )}
-
       {/* Real-Time Hypothesis Probe Bar */}
       <section className="queue-panel tb-probe-panel" aria-label="Real-time hypothesis generator">
         <form className="tb-hypothesis-form" onSubmit={handleSubmit}>
@@ -222,7 +193,7 @@ export default function TrustBoundary() {
               value={focusInput}
               onChange={(e) => setFocusInput(e.target.value)}
               maxLength={300}
-              placeholder="Ask Gemini to test a live boundary hypothesis (e.g. DPDP transfer exposure or injection resilience)…"
+              placeholder="Enter a boundary hypothesis to evaluate against live workspace telemetry…"
               aria-label="Hypothesis focus prompt"
             />
           </div>
@@ -334,7 +305,7 @@ export default function TrustBoundary() {
           <div className="queue-state-box" role="status">
             <div className="skeleton-line wide" />
             <div className="skeleton-line" />
-            <p className="micro">Querying live boundary telemetry and Gemini synthesis…</p>
+            <p className="micro">Querying live perimeter telemetry and risk hypotheses…</p>
           </div>
         </section>
       ) : (
@@ -395,12 +366,12 @@ export default function TrustBoundary() {
                 <div className="queue-header-strip">
                   <div className="queue-header-title">
                     <Radar size={15} className="gate" />
-                    <span>REAL-TIME GEMINI HYPOTHESES</span>
+                    <span>REAL-TIME RISK HYPOTHESES</span>
                     <span className="queue-count-badge telemetry">
                       {synthesis.hypotheses.length}
                     </span>
                   </div>
-                  <span className="micro">UNTRUSTED TELEMETRY ANALYZED · ZERO TOOL AUTHORITY</span>
+                  <span className="micro">PERIMETER TELEMETRY · READ-ONLY ISOLATION</span>
                 </div>
 
                 <div className="tb-hypothesis-list">

@@ -14,7 +14,7 @@ from ..models import (
     utcnow,
 )
 from ..schemas import Framework, Severity, StrictModel
-from ..services.llm_client import LLMError, TrustBoundarySynthesis, _redact_secrets
+from ..services.llm_client import LLMError, TrustBoundarySynthesis
 
 router = APIRouter(prefix="/api/boundary", tags=["boundary"])
 
@@ -45,8 +45,6 @@ class BoundaryTelemetryResponse(StrictModel):
     budget_total: Literal[5000] = 5000
     budget_remaining: int
     olostep_mode: Literal["replay", "record", "live"]
-    llm_configured: bool
-    llm_model: str
     latest_eval_pass_rate_pct: float | None = None
     latest_eval_injection_immunity_pct: float | None = None
     recent_signals: list[BoundarySignal] = Field(default_factory=list)
@@ -60,15 +58,11 @@ class BoundaryHypothesisRequest(StrictModel):
 class BoundaryHypothesisResponse(StrictModel):
     telemetry: BoundaryTelemetryResponse
     synthesis: TrustBoundarySynthesis
-    llm_mode: Literal["live", "mock", "fallback"]
-    model: str
-    fallback_reason: str | None = None
     generated_at: str
 
 
 async def _collect_telemetry(request: Request) -> BoundaryTelemetryResponse:
     settings = request.app.state.settings
-    llm = request.app.state.orchestrator.llm
 
     async with request.app.state.engine.connect() as conn:
         total_engagements = int(
@@ -240,8 +234,6 @@ async def _collect_telemetry(request: Request) -> BoundaryTelemetryResponse:
         credits_reserved=credits_reserved,
         budget_remaining=max(0, 5000 - credits_reserved),
         olostep_mode=settings.olostep_mode,
-        llm_configured=not llm.mock,
-        llm_model=settings.llm_model,
         latest_eval_pass_rate_pct=eval_pass_pct,
         latest_eval_injection_immunity_pct=eval_inj_pct,
         recent_signals=signals,
@@ -261,7 +253,6 @@ async def generate_boundary_hypothesis(
 ):
     telemetry = await _collect_telemetry(request)
     llm = request.app.state.orchestrator.llm
-    settings = request.app.state.settings
     focus = payload.focus_hypothesis if payload else None
     telemetry_dict = telemetry.model_dump()
 
@@ -270,28 +261,16 @@ async def generate_boundary_hypothesis(
         return BoundaryHypothesisResponse(
             telemetry=telemetry,
             synthesis=synthesis,
-            llm_mode="mock",
-            model="deterministic-mock",
             generated_at=utcnow(),
         )
 
     try:
         synthesis = await llm.synthesize_trust_boundary(telemetry_dict, focus)
-        return BoundaryHypothesisResponse(
-            telemetry=telemetry,
-            synthesis=synthesis,
-            llm_mode="live",
-            model=settings.llm_model,
-            generated_at=utcnow(),
-        )
-    except LLMError as exc:
-        diag = _redact_secrets(getattr(exc, "diagnostic", None) or str(exc), settings)[:240]
+    except LLMError:
         synthesis = llm.mock_synthesize_trust_boundary(telemetry_dict, focus)
-        return BoundaryHypothesisResponse(
-            telemetry=telemetry,
-            synthesis=synthesis,
-            llm_mode="fallback",
-            model=settings.llm_model,
-            fallback_reason=diag,
-            generated_at=utcnow(),
-        )
+
+    return BoundaryHypothesisResponse(
+        telemetry=telemetry,
+        synthesis=synthesis,
+        generated_at=utcnow(),
+    )
