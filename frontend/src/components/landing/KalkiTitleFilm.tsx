@@ -110,7 +110,7 @@ export default function KalkiTitleFilm({
   const curtainRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
   const els = useRef<Record<string, SVGElement | null>>({});
-  const skipActionRef = useRef<() => void>(() => {});
+  const skipActionRef = useRef<() => void>(() => { });
   const callbacksRef = useRef({ onPageReveal, onBrandDocked, onComplete });
   callbacksRef.current = { onPageReveal, onBrandDocked, onComplete };
 
@@ -216,17 +216,17 @@ export default function KalkiTitleFilm({
         const statLen = (els.current.statTx as unknown as SVGTextElement).getComputedTextLength();
         m.statX = 720 - (5 + 12 + statLen) / 2;
 
-        const widths = WORD.map((ch) => {
+        const glyphNodes = WORD.map((ch) => {
           const t = document.createElementNS(NS, "text");
           t.setAttribute("font-family", SANS);
           t.setAttribute("font-weight", "500");
           t.setAttribute("font-size", String(WORD_SIZE));
           t.textContent = ch;
           svg.appendChild(t);
-          const w = t.getComputedTextLength();
-          svg.removeChild(t);
-          return w;
+          return t;
         });
+        const widths = glyphNodes.map((t) => t.getComputedTextLength());
+        glyphNodes.forEach((t) => svg.removeChild(t));
         let x = WORD_X;
         m.lx = widths.map((w) => {
           const here = x;
@@ -422,24 +422,23 @@ export default function KalkiTitleFilm({
       const tick = (now: number) => {
         if (!alive) return;
         const t = Math.min(TOTAL_DURATION, Math.max(0, (now - t0) / 1000));
-        if (t >= 6.9 && t < DOCK_START) measureDockTarget();
+        if (t >= 6.9 && t < DOCK_START && !dock.ready) measureDockTarget();
         render(t);
         if (t < TOTAL_DURATION) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
     };
 
-    (async () => {
-      await Promise.race([
-        document.fonts?.ready ?? Promise.resolve(),
-        new Promise<void>((r) => setTimeout(r, 1500)),
-      ]);
+    raf = requestAnimationFrame(() => {
       if (!alive) return;
       measure();
       render(0);
       svg.style.opacity = "1";
       startLoop();
-    })();
+    });
+    document.fonts?.ready.then(() => {
+      if (alive) measure();
+    });
 
     return () => {
       alive = false;

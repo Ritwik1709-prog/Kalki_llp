@@ -30,9 +30,10 @@ export default function Experience() {
         `${height > 0 ? scrollY / height : 0}`
       );
     };
-    update();
+    const initRaf = requestAnimationFrame(update);
     window.addEventListener("scroll", update, { passive: true });
     return () => {
+      cancelAnimationFrame(initRaf);
       observer.disconnect();
       window.removeEventListener("scroll", update);
       sections.forEach((el) => el.classList.remove("reveal-ready"));

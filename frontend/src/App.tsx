@@ -3,7 +3,8 @@ import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import Experience from "./components/landing/Experience";
 import LandingPage from "./pages/LandingPage";
 import { PartnerAuthProvider } from "./context/PartnerAuthContext";
-import PartnerAuthModal from "./components/workspace/PartnerAuthModal";
+
+const PartnerAuthModal = lazy(() => import("./components/workspace/PartnerAuthModal"));
 
 const DeskPage = lazy(() => import("./pages/Desk"));
 const NewEngagementPage = lazy(() => import("./pages/NewEngagement"));
@@ -39,7 +40,9 @@ export default function App() {
             />
           </Routes>
         </Suspense>
-        <PartnerAuthModal />
+        <Suspense fallback={null}>
+          <PartnerAuthModal />
+        </Suspense>
       </PartnerAuthProvider>
     </BrowserRouter>
   );

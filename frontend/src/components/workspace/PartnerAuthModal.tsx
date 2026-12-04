@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Lock, ShieldAlert, X } from "lucide-react";
 import { usePartnerAuth } from "../../context/PartnerAuthContext";
 import { ApiError } from "../../lib/api";
+import "../../styles/workspace.css";
 
 export default function PartnerAuthModal() {
   const { authModalOpen, closeAuthModal, login } = usePartnerAuth();

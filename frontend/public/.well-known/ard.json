@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:kalki-llp:due-diligence-practice:ai-catalog",
+      "displayName": "Kalki LLP Vendor Due-Diligence Practice",
+      "type": "application/ai-catalog+json",
+      "description": "Evidence-first vendor compliance due diligence across DPDP, GDPR, and SOC 2 with verbatim citation checks and human Managing Partner gates.",
+      "representativeQueries": [
+        "Verify vendor privacy policy claims against DPDP and GDPR commitments",
+        "Inspect Partner Gate controls and prompt-injection isolation safeguards",
+        "Review sample vendor compliance dossiers and contract redlines"
+      ],
+      "tags": ["compliance", "due-diligence", "dpdp", "gdpr", "soc2"],
+      "data": {
+        "name": "Kalki LLP",
+        "routes": [
+          "/",
+          "/desk",
+          "/desk/boundary",
+          "/desk/evals",
+          "/illustrations"
+        ],
+        "llmsTxt": "/llms.txt"
+      }
+    }
+  ]
+}

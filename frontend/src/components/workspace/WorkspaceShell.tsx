@@ -27,6 +27,7 @@ import {
 import { getHealth } from "../../lib/api";
 import { usePartnerAuth } from "../../context/PartnerAuthContext";
 import { Wordmark } from "../landing/Navigation";
+import "../../styles/workspace.css";
 import type { HealthResponse } from "../../types/kalki";
 import type { GlassSettings } from "../ui/adjustable-glass-dashboard";
 

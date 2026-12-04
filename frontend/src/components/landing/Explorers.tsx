@@ -299,7 +299,7 @@ export function Cases({ onInspect, drawerOpen }: { onInspect: () => void; drawer
         ))}
       </div>
 
-      <article key={selected} id="case-panel" className="judicial-bench" role="tabpanel" aria-label={c.name}>
+      <div key={selected} id="case-panel" className="judicial-bench" role="tabpanel" aria-label={c.name}>
         <header className="bench-header">
           <div className="bench-identity">
             <span className="micro">{c.vendor} · {c.control}</span>
@@ -354,7 +354,7 @@ export function Cases({ onInspect, drawerOpen }: { onInspect: () => void; drawer
             <ArrowRight size={15} />
           </button>
         </footer>
-      </article>
+      </div>
     </section>
   );
 }

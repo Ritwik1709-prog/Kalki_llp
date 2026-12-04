@@ -32,7 +32,10 @@ export default function EconomicsStrip() {
   }
 
   return (
-    <section className="institutional-economics assurance-strip" aria-label="Key practice advantages">
+    <section className="institutional-economics assurance-strip" aria-labelledby="assurance-strip-title">
+      <h2 id="assurance-strip-title" className="sr-only">
+        Key practice advantages
+      </h2>
       <div className="wrap">
         <div className="economics-grid assurance-grid">
           {metrics.map((item, idx) => (

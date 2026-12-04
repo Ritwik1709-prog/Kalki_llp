@@ -1,14 +1,15 @@
-import { useCallback, useState, type MouseEvent } from "react";
+import { lazy, Suspense, useCallback, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, FileText, Globe, Lock, Orbit, Scale, ShieldCheck } from "lucide-react";
 import EvidenceField from "../components/landing/EvidenceField";
 import HeroSection from "../components/landing/HeroSection";
 import EconomicsStrip from "../components/landing/EconomicsStrip";
-import SampleDossierDrawer from "../components/landing/SampleDossierDrawer";
 import { Navigation, Wordmark, navItems } from "../components/landing/Navigation";
 import Boundary from "../components/landing/Boundary";
 import { Lifecycle, Cases } from "../components/landing/Explorers";
 import KalkiTitleFilm from "../components/landing/KalkiTitleFilm";
+
+const SampleDossierDrawer = lazy(() => import("../components/landing/SampleDossierDrawer"));
 
 const practiceAreas = [
   {
@@ -72,7 +73,7 @@ export default function LandingPage() {
           onComplete={handleFilmComplete}
         />
       )}
-      <EvidenceField />
+      <EvidenceField active={pageRevealed} />
       <Navigation brandDocked={brandDocked} pageRevealed={pageRevealed} />
 
       <main>
@@ -229,7 +230,11 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      <SampleDossierDrawer open={dossierOpen} onClose={() => setDossierOpen(false)} />
+      {dossierOpen && (
+        <Suspense fallback={null}>
+          <SampleDossierDrawer open={dossierOpen} onClose={() => setDossierOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

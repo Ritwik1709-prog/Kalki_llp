@@ -1,0 +1,11 @@
+# Kalki LLP
+
+> Evidence-first autonomous vendor due-diligence and compliance practice across DPDP, GDPR, and SOC 2, built with strict prompt-injection isolation and mandatory human Managing Partner approval.
+
+## Public & Practice Pages
+
+- [Firm Overview](/): Overview of Kalki LLP's cross-examination workflow, safeguards, and sample case files.
+- [Partner Command Center](/desk): Live vendor due-diligence queue, budget telemetry, and Managing Partner review desk.
+- [Trust Boundary](/desk/boundary): Real-time isolation perimeter telemetry and live risk hypothesis evaluation.
+- [Evaluation Lab](/desk/evals): Isolated adversarial benchmark harness measuring citation fidelity and injection immunity.
+- [Interactive Walkthroughs](/illustrations): Step-by-step live cross-examination and concentric safeguard boundary models.

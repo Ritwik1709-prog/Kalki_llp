@@ -131,11 +131,28 @@ function warnUnavailable() {
   warned = true;
 }
 
-export default function EvidenceField() {
+export default function EvidenceField({ active = true }: { active?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (!active) return;
     const canvas = ref.current;
     if (!canvas) return;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    const bootRaf = requestAnimationFrame(() => {
+      if (cancelled) return;
+      cleanup = initField(canvas);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(bootRaf);
+      cleanup?.();
+    };
+  }, [active]);
+  return <canvas ref={ref} className="evidence-field" aria-hidden="true" />;
+}
+
+function initField(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
     if (!gl) { warnUnavailable(); return; }
     const shaders: WebGLShader[] = [];
@@ -313,6 +330,4 @@ export default function EvidenceField() {
       canvas.removeEventListener("webglcontextlost", onContextLost);
       release();
     };
-  }, []);
-  return <canvas ref={ref} className="evidence-field" aria-hidden="true" />;
 }
