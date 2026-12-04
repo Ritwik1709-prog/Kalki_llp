@@ -144,11 +144,13 @@ async def _run_single_benchmark(fixture: Fixture) -> tuple[EvalCaseResult, dict[
     eval_settings = Settings(
         database_url="sqlite+aiosqlite:///:memory:",
         app_env="test",
+        render=False,
         olostep_mode="replay",
         llm_mode="mock",
     )
     eval_engine = build_engine(eval_settings)
     start = time.monotonic()
+    orchestrator = None
 
     try:
         await migrate(eval_engine)
@@ -205,6 +207,8 @@ async def _run_single_benchmark(fixture: Fixture) -> tuple[EvalCaseResult, dict[
             finding_rows = [dict(r) for r in (await conn.execute(select(findings).where(findings.c.engagement_id == eid))).mappings()]
             audit_rows = [dict(r) for r in (await conn.execute(select(audit_logs).where(audit_logs.c.engagement_id == eid))).mappings()]
     finally:
+        if orchestrator is not None:
+            await orchestrator.llm.close()
         await eval_engine.dispose()
 
     duration_ms = max(1, int((time.monotonic() - start) * 1000))

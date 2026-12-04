@@ -202,9 +202,10 @@ def test_closed_loop_recheck_and_guarded_json_export(tmp_path):
         _verify_audit_chain(final_detail)
 
 
-def test_eval_harness_and_migration_005(tmp_path):
+def test_eval_harness_and_migration_005(tmp_path, monkeypatch):
     settings = _settings(tmp_path, name="phase7_evals.db")
     with TestClient(create_app(settings)) as client:
+        monkeypatch.setenv("RENDER", "true")
         # Presets endpoint must include all 5 replay scenarios
         assert len(client.get("/api/presets").json()) == 5
 

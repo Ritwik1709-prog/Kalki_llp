@@ -158,7 +158,7 @@ export default function EvalLab() {
           {isAuthenticated ? <Play size={15} /> : <Lock size={15} />}
           <span>
             {running
-              ? "Running 6 Isolated Benchmarks…"
+              ? "Running 7 Isolated Benchmarks…"
               : isAuthenticated
                 ? "Run Benchmark Suite (0 Credits)"
                 : "Sign In to Run Benchmark Suite (0 Credits)"}
@@ -216,7 +216,7 @@ export default function EvalLab() {
             </div>
             <h3>No Evaluation Runs Recorded Yet</h3>
             <p>
-              Run the 6-case offline harness inside isolated in-memory SQLite engines with zero paid
+              Run the 7-case offline harness inside isolated in-memory SQLite engines with zero paid
               API calls to measure firm reliability and adversarial immunity.
             </p>
             <button type="button" className="button small" disabled={running} onClick={handleRunSuite}>

@@ -1,5 +1,5 @@
 """Evaluation harness routes (/api/evals)."""
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 
 from ..models import eval_runs
@@ -35,4 +35,12 @@ async def trigger_eval_run(
     partner: PartnerIdentity = Depends(require_partner),
 ):
     triggered_by = f"{partner.name} <{partner.email}>"
-    return await run_evaluation_suite(request.app.state.engine, triggered_by)
+    try:
+        return await run_evaluation_suite(request.app.state.engine, triggered_by)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Evaluation harness failed to execute on the backend.",
+        ) from None
