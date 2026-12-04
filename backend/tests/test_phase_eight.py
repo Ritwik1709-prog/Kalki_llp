@@ -15,7 +15,7 @@ from app.main import create_app
 from app.models import engagements, evidence_items, findings, agent_steps
 from app.presets import load_fixtures, seed_replay_cache
 from app.services.event_bus import EventBus
-from app.services.llm_client import Analysis, CloakingAssessment, LLMClient, sanitize_gemini_schema
+from app.services.llm_client import Analysis, CloakingAssessment, LLMClient, TrustBoundarySynthesis, sanitize_gemini_schema
 from app.services.olostep_gateway import COSTS, GatewayError, OlostepGateway, UnsafeURL
 
 NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
@@ -271,7 +271,7 @@ def test_drift_sentinel_webhook_and_simulate_auto_revoke(tmp_path):
 
 
 def test_gemini_schema_sanitizer_and_replay_skips_live_llm(tmp_path):
-    for model_cls in (CloakingAssessment, Analysis):
+    for model_cls in (CloakingAssessment, Analysis, TrustBoundarySynthesis):
         raw = model_cls.model_json_schema()
         sanitized = sanitize_gemini_schema(raw)
         serialized = json.dumps(sanitized)
@@ -675,3 +675,87 @@ async def test_live_audit_with_503_504_gemini_outage_completes_partner_review(tm
     finally:
         await orchestrator.llm.close()
         await engine.dispose()
+
+
+def test_trust_boundary_telemetry_and_live_gemini_hypothesis(tmp_path):
+    with TestClient(create_app(_settings(tmp_path, "boundary.db"))) as client:
+        # Seed one injection engagement via synthetic replay
+        created = client.post("/api/engagements", json={"preset_id": "phantomgrid_injection"})
+        assert created.status_code == 202
+        _wait_for_status(client, created.json()["id"], {"AWAITING_PARTNER_REVIEW"})
+
+        tel = client.get("/api/boundary/telemetry")
+        assert tel.status_code == 200
+        tel_json = tel.json()
+        assert tel_json["total_engagements"] == 1
+        assert tel_json["injections_quarantined"] >= 1
+        assert tel_json["credits_reserved"] == 0
+
+        # Mocked mode synthesis
+        mock_hyp = client.post(
+            "/api/boundary/hypothesis",
+            json={"focus_hypothesis": "Prompt-injection isolation verification"},
+        )
+        assert mock_hyp.status_code == 200
+        assert mock_hyp.json()["llm_mode"] == "mock"
+        assert len(mock_hyp.json()["synthesis"]["layer_narratives"]) == 4
+
+        # Live Gemini path using injected async generator verifying untrusted wrapping
+        captured = {}
+
+        async def live_gemini(**kwargs):
+            captured.update(kwargs)
+            return json.dumps({
+                "executive_description": "Live Gemini verified one quarantined prompt-injection attempt and active Partner Gate hold.",
+                "posture_verdict": "CONTAINMENT_ACTIVE",
+                "layer_narratives": [
+                    {"layer": "UNTRUSTED_INGESTION", "status_label": "1 QUARANTINED", "description": "Outer ingestion wall neutralized directive injection."},
+                    {"layer": "VERBATIM_CITATION", "status_label": "EXACT MATCH", "description": "All findings anchored to SHA-256 evidence records."},
+                    {"layer": "PARTNER_GATE", "status_label": "1 HELD", "description": "Partner approval gate paused dossier signing."},
+                    {"layer": "CREDIT_LEDGER", "status_label": "5,000 CR LEFT", "description": "Metered ledger verified zero unbudgeted spend."},
+                ],
+                "hypotheses": [
+                    {
+                        "title": "Prompt-Injection Quarantine Efficacy",
+                        "boundary_layer": "UNTRUSTED_INGESTION",
+                        "risk_level": "CRITICAL",
+                        "hypothesis": "Untrusted web payloads attempted instruction override and were isolated before scoring.",
+                        "recommended_probe": "Inspect quarantined evidence hashes in the engagement forensic log.",
+                    },
+                    {
+                        "title": "Partner Gate Containment",
+                        "boundary_layer": "PARTNER_GATE",
+                        "risk_level": "HIGH",
+                        "hypothesis": "CRITICAL integrity finding locked release pending human Managing Partner review.",
+                        "recommended_probe": "Review gate status and reject or recheck vendor disclosure.",
+                    },
+                    {
+                        "title": "Ledger & Replay Integrity",
+                        "boundary_layer": "CREDIT_LEDGER",
+                        "risk_level": "LOW",
+                        "hypothesis": "Zero unapproved Olostep requests occurred during replay verification.",
+                        "recommended_probe": "Confirm credit_ledger entries remain at 0 CR.",
+                    },
+                ],
+            })
+
+        live_settings = Settings(
+            database_url=f"sqlite+aiosqlite:///{tmp_path / 'boundary.db'}",
+            olostep_mode="replay",
+            llm_mode="live",
+            llm_api_key=SecretStr("live-gemini-secret-key"),
+            app_env="test",
+        )
+        client.app.state.settings = live_settings
+        client.app.state.orchestrator.llm = LLMClient(live_settings, generate=live_gemini)
+
+        live_hyp = client.post(
+            "/api/boundary/hypothesis",
+            json={"focus_hypothesis": "Assess injection containment across active queue"},
+        )
+        assert live_hyp.status_code == 200
+        body = live_hyp.json()
+        assert body["llm_mode"] == "live"
+        assert body["synthesis"]["posture_verdict"] == "CONTAINMENT_ACTIVE"
+        assert "<UNTRUSTED_WEB_EVIDENCE>" in captured["contents"]
+        assert "live-gemini-secret-key" not in json.dumps(body)

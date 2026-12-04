@@ -12,6 +12,7 @@ from .schemas import Health, Preset, FirmMetrics
 from .services.event_bus import EventBus
 from .agents.orchestrator import Orchestrator
 from .routers.auth import router as auth_router
+from .routers.boundary import router as boundary_router
 from .routers.engagements import router as engagements_router
 from .routers.evals import router as evals_router
 from .routers.webhooks import router as webhooks_router
@@ -48,6 +49,7 @@ def create_app(settings=None):
         allow_headers=["Content-Type", "Authorization", "Last-Event-ID"],
         expose_headers=["Content-Disposition"], allow_credentials=False)
     app.include_router(auth_router)
+    app.include_router(boundary_router)
     app.include_router(engagements_router)
     app.include_router(evals_router)
     app.include_router(webhooks_router)

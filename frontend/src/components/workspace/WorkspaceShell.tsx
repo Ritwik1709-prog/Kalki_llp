@@ -83,7 +83,7 @@ const NAV_ITEMS = [
   { to: "/desk", label: "Command Center", icon: LayoutDashboard, match: (p: string) => p === "/desk" || p.startsWith("/engagements") },
   { to: "/desk/new", label: "Commission Audit", icon: PlusCircle, match: (p: string) => p === "/desk/new" },
   { to: "/desk/evals", label: "Evaluation Lab", icon: FlaskConical, match: (p: string) => p === "/desk/evals" },
-  { to: "/#boundary", label: "Trust Boundary", icon: ShieldCheck, match: () => false },
+  { to: "/desk/boundary", label: "Trust Boundary", icon: ShieldCheck, match: (p: string) => p === "/desk/boundary" },
   { to: "/", label: "Firm Website", icon: ArrowLeft, match: () => false },
 ];
 

@@ -1,0 +1,82 @@
+- generic [ref=e5]:
+  - banner [ref=e6]:
+    - link "KALKI LLP" [ref=e8] [cursor=pointer]:
+      - /url: /desk
+      - text: KALKI
+      - generic [ref=e13]: LLP
+    - generic [ref=e14]:
+      - generic "Local ledger credit allowance — not Olostep provider balance" [ref=e15]: REPLAY
+      - status [ref=e17]:
+        - generic [ref=e19]: Backend Offline
+      - button "Adjust glass" [ref=e20] [cursor=pointer]
+      - button "Refresh workspace telemetry" [ref=e25] [cursor=pointer]
+      - button "Partner Sign In" [ref=e31] [cursor=pointer]
+  - main [ref=e37]:
+    - navigation "Workspace views" [ref=e39]:
+      - link "Command Center" [ref=e40] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=e47] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Evaluation Lab" [ref=e51] [cursor=pointer]:
+        - /url: /desk/evals
+      - link "Trust Boundary" [ref=e55] [cursor=pointer]:
+        - /url: /desk/boundary
+      - link "Firm Website" [ref=e60] [cursor=pointer]:
+        - /url: /
+    - generic [ref=e64]:
+      - generic [ref=e65]:
+        - generic [ref=e66]:
+          - generic [ref=e67]: THE HUMAN AUTHORITY LAYER
+          - heading "Partner Command Center" [level=1] [ref=e68]
+          - paragraph [ref=e69]: Live vendor audits, budget telemetry, and Managing Partner review queue.
+        - link "Commission Audit" [ref=e71] [cursor=pointer]:
+          - /url: /desk/new
+      - region "Firm telemetry" [ref=e74]:
+        - generic [ref=e75]:
+          - generic [ref=e76]: Total Engagements
+          - strong [ref=e83]: —
+          - generic [ref=e84]: Persisted vendor audits
+        - generic [ref=e85]:
+          - generic [ref=e86]: Awaiting Partner Review
+          - strong [ref=e91]: —
+          - generic [ref=e92]: Paused at human authority gate
+        - generic [ref=e93]:
+          - generic [ref=e94]: Cited Findings
+          - strong [ref=e101]: —
+          - generic [ref=e102]: Verbatim evidence records
+        - generic [ref=e103]:
+          - generic [ref=e104]: Local Credits Reserved
+          - strong [ref=e110]: —
+          - generic [ref=e111]: Uncapped local ledger metering
+      - region "Live engagement queue" [ref=e112]:
+        - generic [ref=e113]:
+          - generic [ref=e114]:
+            - generic [ref=e117]: ENGAGEMENT DOCKET
+            - generic [ref=e118]: "0"
+          - generic [ref=e119]: SORTED BY MOST RECENT
+        - generic [ref=e120]:
+          - textbox "Search engagements by code or vendor" [ref=e125]:
+            - /placeholder: Search by KLK code or vendor name...
+          - group "Filter by status" [ref=e126]:
+            - button "All 0" [pressed] [ref=e127] [cursor=pointer]:
+              - generic [ref=e128]: All
+              - generic [ref=e129]: "0"
+            - button "Needs Review 0" [ref=e130] [cursor=pointer]:
+              - generic [ref=e132]: Needs Review
+              - generic [ref=e133]: "0"
+            - button "In Progress 0" [ref=e134] [cursor=pointer]:
+              - generic [ref=e136]: In Progress
+              - generic [ref=e137]: "0"
+            - button "Approved 0" [ref=e138] [cursor=pointer]:
+              - generic [ref=e140]: Approved
+              - generic [ref=e141]: "0"
+            - button "Other 0" [ref=e142] [cursor=pointer]:
+              - generic [ref=e143]: Other
+              - generic [ref=e144]: "0"
+        - alert [ref=e145]:
+          - heading "Backend Unavailable" [level=3] [ref=e154]
+          - paragraph [ref=e155]: Backend unavailable or still waking.
+          - button "Retry Connection" [ref=e156] [cursor=pointer]
+    - generic [ref=e163]:
+      - generic [ref=e164]: Kalki LLP · Evidence first. Human authority, always.
+      - generic [ref=e167]: LOCAL LEDGER • NOT PROVIDER BALANCE

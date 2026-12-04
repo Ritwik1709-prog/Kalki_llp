@@ -312,3 +312,73 @@ export interface EvalsResponse {
   latest: EvalRunRecord | null;
   history: EvalRunRecord[];
 }
+
+export type BoundaryLayerCode =
+  | "UNTRUSTED_INGESTION"
+  | "VERBATIM_CITATION"
+  | "PARTNER_GATE"
+  | "CREDIT_LEDGER";
+
+export interface BoundarySignal {
+  engagement_id: string;
+  vendor_name: string;
+  framework: Framework | null;
+  kind: "INJECTION_QUARANTINED" | "GEO_CLOAKING" | "DRIFT_DETECTED" | "CONTRADICTION";
+  control_id: string | null;
+  severity: Severity;
+  source_url: string | null;
+  summary: string;
+  recorded_at: string;
+}
+
+export interface BoundaryTelemetry {
+  total_engagements: number;
+  pending_partner_review: number;
+  approved_signed: number;
+  evidence_items_total: number;
+  injections_quarantined: number;
+  contradictions_flagged: number;
+  geo_cloaking_alerts: number;
+  monitors_active: number;
+  drift_alerts: number;
+  credits_reserved: number;
+  budget_total: 5000;
+  budget_remaining: number;
+  olostep_mode: OlostepMode;
+  llm_configured: boolean;
+  llm_model: string;
+  latest_eval_pass_rate_pct: number | null;
+  latest_eval_injection_immunity_pct: number | null;
+  recent_signals: BoundarySignal[];
+  captured_at: string;
+}
+
+export interface BoundaryLayerNarrative {
+  layer: BoundaryLayerCode;
+  status_label: string;
+  description: string;
+}
+
+export interface BoundaryHypothesisItem {
+  title: string;
+  boundary_layer: BoundaryLayerCode | "DRIFT_SENTINEL";
+  risk_level: Severity;
+  hypothesis: string;
+  recommended_probe: string;
+}
+
+export interface TrustBoundarySynthesis {
+  executive_description: string;
+  posture_verdict: "NOMINAL" | "ELEVATED_SCRUTINY" | "CONTAINMENT_ACTIVE";
+  layer_narratives: BoundaryLayerNarrative[];
+  hypotheses: BoundaryHypothesisItem[];
+}
+
+export interface BoundaryHypothesisResponse {
+  telemetry: BoundaryTelemetry;
+  synthesis: TrustBoundarySynthesis;
+  llm_mode: "live" | "mock" | "fallback";
+  model: string;
+  fallback_reason: string | null;
+  generated_at: string;
+}

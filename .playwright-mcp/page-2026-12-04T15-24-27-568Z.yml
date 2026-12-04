@@ -1,0 +1,95 @@
+- generic [ref=e169]:
+  - banner [ref=e170]:
+    - link "KALKI LLP" [ref=e172] [cursor=pointer]:
+      - /url: /desk
+      - text: KALKI
+      - generic [ref=e177]: LLP
+    - generic [ref=e178]:
+      - generic "Local ledger credit allowance — not Olostep provider balance" [ref=e179]: REPLAY
+      - status [ref=e181]:
+        - generic [ref=e183]: Backend Offline
+      - button "Adjust glass" [ref=e184] [cursor=pointer]
+      - button "Refresh workspace telemetry" [ref=e189] [cursor=pointer]
+      - button "Partner Sign In" [ref=e195] [cursor=pointer]
+  - main [ref=e201]:
+    - navigation "Workspace views" [ref=e203]:
+      - link "Command Center" [ref=e204] [cursor=pointer]:
+        - /url: /desk
+      - link "Commission Audit" [ref=e211] [cursor=pointer]:
+        - /url: /desk/new
+      - link "Evaluation Lab" [ref=e215] [cursor=pointer]:
+        - /url: /desk/evals
+      - link "Trust Boundary" [ref=e219] [cursor=pointer]:
+        - /url: /desk/boundary
+      - link "Firm Website" [ref=e224] [cursor=pointer]:
+        - /url: /
+    - generic [ref=e228]:
+      - generic [ref=e229]:
+        - generic [ref=e230]:
+          - generic [ref=e231]: ISOLATION PERIMETER & REAL-TIME HYPOTHESIS ENGINE
+          - heading "Trust Boundary" [level=1] [ref=e232]
+          - paragraph [ref=e233]: Live Gemini synthesis over Kalki's untrusted-evidence quarantine, verbatim citation enforcement, Partner Gate locks, and metered gateway ledger.
+        - link "Open Evaluation Lab" [ref=e235] [cursor=pointer]:
+          - /url: /desk/evals
+      - alert [ref=e240]:
+        - generic [ref=e243]: Unable to synthesize live Trust Boundary hypothesis. Check backend connectivity.
+      - region "Real-time hypothesis generator" [ref=e244]:
+        - generic [ref=e245]:
+          - textbox "Hypothesis focus prompt" [ref=e250]:
+            - /placeholder: Ask Gemini to test a live boundary hypothesis (e.g. DPDP transfer exposure or injection resilience)…
+          - button "Generate Live Hypothesis" [ref=e251] [cursor=pointer]
+        - group "Preset hypothesis lenses" [ref=e258]:
+          - button "Prompt-injection containment across vendor trust pages" [ref=e259] [cursor=pointer]
+          - button "Cross-border DPDP & GDPR transfer contradictions" [ref=e260] [cursor=pointer]
+          - button "Regional geo-cloaking & continuous policy drift alerts" [ref=e261] [cursor=pointer]
+          - button "Managing Partner gate isolation & ledger cap integrity" [ref=e262] [cursor=pointer]
+      - region "Trust boundary telemetry" [ref=e263]:
+        - generic [ref=e264]:
+          - generic [ref=e265]:
+            - generic [ref=e266]: Injections Quarantined
+            - generic [ref=e267]: CLEAN
+          - strong [ref=e268]: —
+          - generic [ref=e269]: Across — stored evidence artifacts
+        - generic [ref=e270]:
+          - generic [ref=e271]:
+            - generic [ref=e272]: Contradictions Held
+            - generic [ref=e273]: LOADING
+          - strong [ref=e274]: —
+          - generic [ref=e275]: — engagements Partner-signed
+        - generic [ref=e276]:
+          - generic [ref=e277]:
+            - generic [ref=e278]: Drift & Geo Alerts
+            - generic [ref=e279]: LOADING
+          - strong [ref=e280]: —
+          - generic [ref=e281]: Checking sentinels…
+        - generic [ref=e282]:
+          - generic [ref=e283]:
+            - generic [ref=e284]: Gateway Ledger Guard
+            - generic [ref=e285]: REPLAY
+          - strong [ref=e286]: —
+          - generic [ref=e287]: Atomic pre-dispatch reservation
+      - complementary [ref=e289]:
+        - article "Interactive safeguard simulation" [ref=e290]:
+          - generic [ref=e291]:
+            - generic [ref=e292]:
+              - generic [ref=e293]: LIVE SAFEGUARD SIMULATION
+              - strong [ref=e294]: Evidence & Partner Gate Model
+            - generic [ref=e295]: Active Flow
+          - generic [ref=e297]:
+            - figure "CONCENTRIC VERIFICATION RINGS · ILLUSTRATIVE SIMULATION" [ref=e298]:
+              - img "Animated diagram showing public web pages passing through exact quote verification, serious findings pausing at the Partner gate, and misleading instructions being blocked." [ref=e299]
+            - generic [aria-hidden] [ref=e301]:
+              - generic [ref=e302]: 0 quotes matched
+              - generic [ref=e303]: 0 page tricks blocked
+              - generic [ref=e304]: 0 held for Partner
+            - list "Illustrative governance log" [ref=e305]:
+              - listitem [ref=e306]:
+                - generic [ref=e307]: "#411"
+                - strong [ref=e308]: REVIEW INITIALIZED
+                - generic [ref=e309]: Monitoring public pages for evidence
+        - region "Recent boundary signals" [ref=e310]:
+          - generic [ref=e311]: RECENT PERIMETER SIGNALS0
+          - paragraph [ref=e316]: No quarantine, drift, or contradiction signals recorded yet. Commission an audit or run the Evaluation Lab to populate live signals.
+    - generic [ref=e317]:
+      - generic [ref=e318]: Kalki LLP · Evidence first. Human authority, always.
+      - generic [ref=e321]: LOCAL LEDGER • NOT PROVIDER BALANCE

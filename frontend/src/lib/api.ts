@@ -1,4 +1,6 @@
 import type {
+  BoundaryHypothesisResponse,
+  BoundaryTelemetry,
   CreateEngagementPayload,
   CreatedEngagementResponse,
   DecisionPayload,
@@ -163,6 +165,22 @@ export function runEvalSuite(token: string): Promise<EvalRunRecord> {
   return api<EvalRunRecord>("/api/evals/run", {
     method: "POST",
     token,
+  });
+}
+
+export function getBoundaryTelemetry(signal?: AbortSignal): Promise<BoundaryTelemetry> {
+  return api<BoundaryTelemetry>("/api/boundary/telemetry", { signal });
+}
+
+export function generateBoundaryHypothesis(
+  focusHypothesis?: string,
+  signal?: AbortSignal
+): Promise<BoundaryHypothesisResponse> {
+  const trimmed = focusHypothesis?.trim();
+  return api<BoundaryHypothesisResponse>("/api/boundary/hypothesis", {
+    method: "POST",
+    body: JSON.stringify(trimmed ? { focus_hypothesis: trimmed } : {}),
+    signal,
   });
 }
 

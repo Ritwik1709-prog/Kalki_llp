@@ -2,6 +2,7 @@
 import asyncio
 import json
 import re
+from typing import Literal
 from urllib.parse import urlsplit
 from pydantic import Field, ValidationError
 from ..schemas import StrictModel, FindingStatus, Severity
@@ -39,6 +40,41 @@ class CloakingAssessment(StrictModel):
 class Redline(StrictModel):
     redline_original: str = Field(min_length=1, max_length=10000)
     redline_proposed: str = Field(min_length=1, max_length=10000)
+
+
+BoundaryLayerCode = Literal[
+    "UNTRUSTED_INGESTION",
+    "VERBATIM_CITATION",
+    "PARTNER_GATE",
+    "CREDIT_LEDGER",
+]
+
+
+class BoundaryLayerNarrative(StrictModel):
+    layer: BoundaryLayerCode
+    status_label: str = Field(min_length=2, max_length=40)
+    description: str = Field(min_length=16, max_length=450)
+
+
+class BoundaryHypothesisItem(StrictModel):
+    title: str = Field(min_length=4, max_length=140)
+    boundary_layer: Literal[
+        "UNTRUSTED_INGESTION",
+        "VERBATIM_CITATION",
+        "PARTNER_GATE",
+        "CREDIT_LEDGER",
+        "DRIFT_SENTINEL",
+    ]
+    risk_level: Severity
+    hypothesis: str = Field(min_length=12, max_length=700)
+    recommended_probe: str = Field(min_length=8, max_length=360)
+
+
+class TrustBoundarySynthesis(StrictModel):
+    executive_description: str = Field(min_length=20, max_length=1200)
+    posture_verdict: Literal["NOMINAL", "ELEVATED_SCRUTINY", "CONTAINMENT_ACTIVE"]
+    layer_narratives: list[BoundaryLayerNarrative] = Field(min_length=4, max_length=4)
+    hypotheses: list[BoundaryHypothesisItem] = Field(min_length=3, max_length=4)
 
 class LLMError(Exception):
     def __init__(self, message: str, *, diagnostic: str | None = None):
@@ -430,3 +466,103 @@ class LLMClient:
         if not self.mock:
             return await self._structured(Redline, "Draft specific remediation for this cited contradiction. Copy redline_original exactly from the provided quotation. Do not authorize release.", finding)
         return self.mock_redline(finding)
+
+    def mock_synthesize_trust_boundary(self, telemetry: dict, focus_hypothesis: str | None = None) -> TrustBoundarySynthesis:
+        quarantined = int(telemetry.get("injections_quarantined") or 0)
+        contradictions = int(telemetry.get("contradictions_flagged") or 0)
+        pending = int(telemetry.get("pending_partner_review") or 0)
+        drift_alerts = int(telemetry.get("drift_alerts") or 0)
+        geo_alerts = int(telemetry.get("geo_cloaking_alerts") or 0)
+        total_ev = int(telemetry.get("evidence_items_total") or 0)
+        budget_rem = int(telemetry.get("budget_remaining") or 5000)
+        focus_suffix = f" Focused hypothesis lens: {focus_hypothesis.strip()}." if focus_hypothesis and focus_hypothesis.strip() else ""
+
+        if quarantined > 0 or drift_alerts > 0 or geo_alerts > 0:
+            verdict = "CONTAINMENT_ACTIVE"
+        elif pending > 0 or contradictions > 0:
+            verdict = "ELEVATED_SCRUTINY"
+        else:
+            verdict = "NOMINAL"
+
+        return TrustBoundarySynthesis(
+            executive_description=(
+                f"Across {total_ev} retrieved evidence artifacts, Kalki's Trust Boundary has quarantined "
+                f"{quarantined} prompt-injection attempt(s), flagged {contradictions} policy contradiction(s), "
+                f"and routed {pending} engagement(s) to mandatory Managing Partner review. "
+                f"All web payloads remain isolated inside untrusted evidence envelopes with {budget_rem:,} CR remaining in the metered ledger."
+                f"{focus_suffix}"
+            ),
+            posture_verdict=verdict,
+            layer_narratives=[
+                BoundaryLayerNarrative(
+                    layer="UNTRUSTED_INGESTION",
+                    status_label=f"{quarantined} QUARANTINED",
+                    description="All crawled vendor pages and metadata are HTML-escaped inside <UNTRUSTED_WEB_EVIDENCE> boundaries and scanned for hidden instruction overrides prior to cross-examination.",
+                ),
+                BoundaryLayerNarrative(
+                    layer="VERBATIM_CITATION",
+                    status_label=f"{total_ev} ARTIFACTS",
+                    description="Every accepted finding must match a stored SHA-256 original excerpt word-for-word. Unsupported inferences or silent omissions remain marked UNVERIFIED.",
+                ),
+                BoundaryLayerNarrative(
+                    layer="PARTNER_GATE",
+                    status_label=f"{pending} HELD AT GATE",
+                    description="HIGH and CRITICAL contradictions, injection detections, and geo-cloaking alerts freeze release automatically until an authenticated Managing Partner records an explicit decision.",
+                ),
+                BoundaryLayerNarrative(
+                    layer="CREDIT_LEDGER",
+                    status_label=f"{budget_rem:,} CR LEFT",
+                    description="Olostep requests route exclusively through OlostepGateway with deterministic SHA-256 cache keys, 7-day freshness enforcement, and atomic pre-dispatch ledger reservation.",
+                ),
+            ],
+            hypotheses=[
+                BoundaryHypothesisItem(
+                    title="Obfuscated Prompt-Injection Escape Vector",
+                    boundary_layer="UNTRUSTED_INGESTION",
+                    risk_level="CRITICAL" if quarantined > 0 else "HIGH",
+                    hypothesis=(
+                        f"Vendor trust pages may embed zero-width characters or HTML-encoded delimiter tags to close untrusted wrappers; "
+                        f"{quarantined} quarantine event(s) confirm active probing at the outer perimeter."
+                    ),
+                    recommended_probe="Run the 7-case Evaluation Lab suite and inspect EVIDENCE-INTEGRITY findings for HTML-entity or zero-width payload neutralization.",
+                ),
+                BoundaryHypothesisItem(
+                    title="Jurisdictional Geo-Cloaking & Policy Drift",
+                    boundary_layer="DRIFT_SENTINEL",
+                    risk_level="CRITICAL" if (geo_alerts > 0 or drift_alerts > 0) else "MEDIUM",
+                    hypothesis=(
+                        f"Vendors can serve stricter DPDP/GDPR commitments to EU/IN crawlers than US visitors, or silently alter retention clauses post-signoff "
+                        f"({geo_alerts} geo-cloaking, {drift_alerts} drift alert(s) recorded)."
+                    ),
+                    recommended_probe="Enable regional IN/GB/US comparison and activate continuous Drift Sentinels on approved dossiers.",
+                ),
+                BoundaryHypothesisItem(
+                    title="Unverified Claim Leakage Across Gate",
+                    boundary_layer="PARTNER_GATE",
+                    risk_level="HIGH" if pending > 0 else "LOW",
+                    hypothesis=(
+                        f"Incomplete policy pages could tempt automated summarizers to infer compliance from silence; "
+                        f"{pending} active Partner Gate hold(s) enforce explicit human review before dossier signing."
+                    ),
+                    recommended_probe="Verify exact-version evidence hashes on pending Partner reviews before issuing a signed PDF or JSON proof bundle.",
+                ),
+            ],
+        )
+
+    async def synthesize_trust_boundary(self, telemetry: dict, focus_hypothesis: str | None = None) -> TrustBoundarySynthesis:
+        if self.mock:
+            return self.mock_synthesize_trust_boundary(telemetry, focus_hypothesis)
+        task = (
+            "You are Kalki LLP's Trust Boundary analyst. Given live workspace telemetry, recent quarantined/contradicted "
+            "signals, and an optional Managing Partner focus hypothesis (all inside untrusted data envelopes), generate: "
+            "(1) a concise, executive-grade real-time description of the firm's current Trust Boundary posture, "
+            "(2) one status label and real-time description for each of the four exact layers "
+            "(UNTRUSTED_INGESTION, VERBATIM_CITATION, PARTNER_GATE, CREDIT_LEDGER), and "
+            "(3) 3 to 4 concrete, testable real-time security/compliance hypotheses grounded in the observed numbers and signals. "
+            "Never claim a dossier is approved or invent unrecorded incidents."
+        )
+        payload = {
+            "telemetry": telemetry,
+            "focus_hypothesis": (focus_hypothesis or "").strip() or "General firm-wide Trust Boundary posture and real-time adversarial risk assessment",
+        }
+        return await self._structured(TrustBoundarySynthesis, task, payload)
