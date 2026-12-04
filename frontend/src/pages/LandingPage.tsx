@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useCallback, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, FileText, Globe, Lock, Orbit, Scale, ShieldCheck } from "lucide-react";
 import EvidenceField from "../components/landing/EvidenceField";
@@ -8,6 +8,7 @@ import SampleDossierDrawer from "../components/landing/SampleDossierDrawer";
 import { Navigation, Wordmark, navItems } from "../components/landing/Navigation";
 import Boundary from "../components/landing/Boundary";
 import { Lifecycle, Cases } from "../components/landing/Explorers";
+import KalkiTitleFilm from "../components/landing/KalkiTitleFilm";
 
 const practiceAreas = [
   {
@@ -42,6 +43,18 @@ const practiceAreas = [
 
 export default function LandingPage() {
   const [dossierOpen, setDossierOpen] = useState(false);
+  const [showFilm, setShowFilm] = useState(() => {
+    if (typeof window === "undefined") return false;
+    if (window.location.hash) return false;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    return true;
+  });
+  const [pageRevealed, setPageRevealed] = useState(() => !showFilm);
+  const [brandDocked, setBrandDocked] = useState(() => !showFilm);
+
+  const handlePageReveal = useCallback(() => setPageRevealed(true), []);
+  const handleBrandDocked = useCallback(() => setBrandDocked(true), []);
+  const handleFilmComplete = useCallback(() => setShowFilm(false), []);
 
   function handleCardMove(event: MouseEvent<HTMLElement>) {
     const el = event.currentTarget;
@@ -51,9 +64,16 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="landing-page">
+    <div className={`landing-page ${pageRevealed ? "is-revealed" : "is-pre-reveal"}`}>
+      {showFilm && (
+        <KalkiTitleFilm
+          onPageReveal={handlePageReveal}
+          onBrandDocked={handleBrandDocked}
+          onComplete={handleFilmComplete}
+        />
+      )}
       <EvidenceField />
-      <Navigation />
+      <Navigation brandDocked={brandDocked} pageRevealed={pageRevealed} />
 
       <main>
         <HeroSection onInspectDossier={() => setDossierOpen(true)} />

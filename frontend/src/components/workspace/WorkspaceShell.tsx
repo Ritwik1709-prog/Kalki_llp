@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { getHealth } from "../../lib/api";
 import { usePartnerAuth } from "../../context/PartnerAuthContext";
+import { Wordmark } from "../landing/Navigation";
 import type { HealthResponse } from "../../types/kalki";
 import type { GlassSettings } from "../ui/adjustable-glass-dashboard";
 
@@ -268,13 +269,7 @@ export default function WorkspaceShell({
       <div className="kw-workspace">
         <header className="kw-topbar kw-glass">
           <div className="kw-topbar-left">
-            <Link to="/desk" className="kw-brand">
-              <span className="kw-brand-icon" aria-hidden="true">
-                <Layers size={16} strokeWidth={1.8} />
-              </span>
-              <strong>KALKI</strong>
-              <span className="kw-brand-badge">LLP</span>
-            </Link>
+            <Wordmark to="/desk" className="kw-brand" />
             <span className="kw-brand-divider" aria-hidden="true" />
             <span className="kw-crumb micro">{shortCrumb}</span>
           </div>

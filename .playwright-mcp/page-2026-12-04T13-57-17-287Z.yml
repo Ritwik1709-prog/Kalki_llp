@@ -1,0 +1,246 @@
+- generic [ref=e3]:
+  - banner [ref=e6]:
+    - generic [ref=e7]:
+      - link "KALKI LLP" [ref=e353] [cursor=pointer]:
+        - /url: /
+        - text: KALKI
+        - generic [ref=e358]: LLP
+      - navigation "Primary" [ref=e8]:
+        - link "How It Works" [ref=e9] [cursor=pointer]:
+          - /url: /#how-it-works
+        - link "Case Files" [ref=e10] [cursor=pointer]:
+          - /url: /#cases
+        - link "Practice" [ref=e11] [cursor=pointer]:
+          - /url: /#practice
+        - link "Safeguards" [ref=e12] [cursor=pointer]:
+          - /url: /#boundary
+        - link "Walkthroughs" [ref=e13] [cursor=pointer]:
+          - /url: /#illustrations
+      - link "Open Workspace" [ref=e15] [cursor=pointer]:
+        - /url: /desk
+  - main [ref=e20]:
+    - region "Every vendor claim, tested against published proof." [ref=e21]:
+      - generic [ref=e22]:
+        - generic [ref=e23]: AUTONOMOUS DUE DILIGENCE & COMPLIANCE PRACTICE
+        - heading [level=1] [ref=e26]:
+          - text: Every vendor claim,tested against
+          - emphasis [ref=e27]: published proof.
+        - paragraph [ref=e28]: Kalki LLP investigates live privacy policies, security disclosures, and terms of service to verify what vendors actually promise. When a serious contradiction appears, work pauses automatically for a human Managing Partner to review and sign.
+        - generic [ref=e29]:
+          - link "Open Partner Desk" [ref=e30] [cursor=pointer]:
+            - /url: /desk
+          - button "Inspect Sample Dossier" [ref=e34] [cursor=pointer]
+          - link "See Interactive Walkthroughs" [ref=e40] [cursor=pointer]:
+            - /url: /illustrations
+        - generic "Core assurances" [ref=e45]:
+          - generic [ref=e46]:
+            - strong [ref=e47]: Verbatim proof
+            - generic [ref=e48]: Exact quotes from live policies
+          - generic [ref=e49]:
+            - strong [ref=e50]: Clear gaps
+            - generic [ref=e51]: Missing evidence marked openly
+          - generic [ref=e52]:
+            - strong [ref=e53]: Human authority
+            - generic [ref=e54]: Partner sign-off before release
+    - region "Key practice advantages" [ref=e55]:
+      - generic [ref=e57]:
+        - generic [ref=e58]:
+          - generic [ref=e59]: "01"
+          - strong [ref=e60]: Weeks → Minutes
+          - heading "Rapid First-Pass Review" [level=3] [ref=e61]
+          - paragraph [ref=e62]: Reads public vendor policies in minutes instead of waiting weeks on email back-and-forth.
+        - generic [ref=e63]:
+          - generic [ref=e64]: "02"
+          - strong [ref=e65]: Word-for-Word
+          - heading "Exact Quote Verification" [level=3] [ref=e66]
+          - paragraph [ref=e67]: Every finding cites the exact passage from the vendor's published page — never paraphrased guesses.
+        - generic [ref=e68]:
+          - generic [ref=e69]: "03"
+          - strong [ref=e70]: Zero Assumptions
+          - heading "Openly Marked Gaps" [level=3] [ref=e71]
+          - paragraph [ref=e72]: When public documentation is silent or missing, the report flags it as unresolved.
+        - generic [ref=e73]:
+          - generic [ref=e74]: "04"
+          - strong [ref=e75]: Human Final Say
+          - heading "Mandatory Partner Gate" [level=3] [ref=e76]
+          - paragraph [ref=e77]: Serious contradictions stop automatically until an accountable human Partner signs off.
+    - generic [ref=e78]:
+      - generic [ref=e79]:
+        - generic [ref=e80]:
+          - generic [ref=e81]: HOW IT WORKS
+          - heading "Five clear stages from claim to signed dossier." [level=2] [ref=e82]
+          - paragraph [ref=e83]: Walk through the full diligence process—from parsing a vendor's questionnaire answers to releasing a Partner-approved report.
+        - generic [ref=e84]:
+          - tablist "Diligence stages" [ref=e85]:
+            - tab "01 Claim Intake" [selected] [ref=e86] [cursor=pointer]:
+              - generic [ref=e87]: "01"
+              - generic [ref=e88]: Claim Intake
+            - tab "02 Policy Discovery" [ref=e89] [cursor=pointer]:
+              - generic [ref=e90]: "02"
+              - generic [ref=e91]: Policy Discovery
+            - tab "03 Cross-Examination" [ref=e92] [cursor=pointer]:
+              - generic [ref=e93]: "03"
+              - generic [ref=e94]: Cross-Examination
+            - tab "04 Partner Gate" [ref=e95] [cursor=pointer]:
+              - generic [ref=e96]: "04"
+              - generic [ref=e97]: Partner Gate
+            - tab "05 Signed Dossier" [ref=e98] [cursor=pointer]:
+              - generic [ref=e99]: "05"
+              - generic [ref=e100]: Signed Dossier
+          - tabpanel "01 Claim Intake" [ref=e101]:
+            - generic [ref=e102]:
+              - generic [ref=e103]:
+                - generic [ref=e104]: STAGE 01 OF 05
+                - generic [ref=e105]: Ready for Evidence
+              - heading "Turn vendor answers into clear, testable promises." [level=3] [ref=e106]
+              - paragraph [ref=e107]: Every security questionnaire, RFP response, or sales assurance is broken down into individual compliance claims mapped to frameworks like DPDP, GDPR, and SOC 2.
+              - list [ref=e108]:
+                - listitem [ref=e109]:
+                  - generic [ref=e113]: Extracts specific commitments on data location, encryption, and AI training
+                - listitem [ref=e114]:
+                  - generic [ref=e118]: Separates verifiable facts from vague marketing statements
+                - listitem [ref=e119]:
+                  - generic [ref=e123]: Assigns each claim a dedicated compliance check before web research begins
+              - generic [ref=e124]:
+                - button "Previous Stage" [disabled] [ref=e125]
+                - button "Next Stage" [ref=e129] [cursor=pointer]
+            - complementary "Stage summary preview" [ref=e133]:
+              - generic [ref=e134]: STAGE RECORD
+              - heading "Claim Parsed for Verification" [level=4] [ref=e139]
+              - generic [ref=e140]:
+                - generic [ref=e141]:
+                  - term [ref=e142]: Framework
+                  - definition [ref=e143]: GDPR & DPDP
+                - generic [ref=e144]:
+                  - term [ref=e145]: Topic
+                  - definition [ref=e146]: Data Residency & Transfers
+                - generic [ref=e147]:
+                  - term [ref=e148]: Vendor Promise
+                  - definition [ref=e149]: Data stays exclusively within the EU
+              - generic [ref=e150]: Illustrative workflow overview
+      - generic [ref=e151]:
+        - generic [ref=e152]:
+          - generic [ref=e153]: SAMPLE CASE FILES
+          - heading "See how contradictions surface in practice." [level=2] [ref=e154]
+          - paragraph [ref=e155]: Explore three realistic review scenarios—from a verified control to a hidden policy conflict and a misleading webpage.
+        - tablist "Sample cases" [ref=e156]:
+          - tab "CASE 01 Verified Encryption Standard SOC 2 · Data Security" [ref=e157] [cursor=pointer]:
+            - generic [ref=e158]: CASE 01
+            - strong [ref=e161]: Verified Encryption Standard
+            - generic [ref=e162]: SOC 2 · Data Security
+          - tab "CASE 02 Contradictory Data Residency Claim GDPR & DPDP · Cross-Border Transfers" [selected] [ref=e163] [cursor=pointer]:
+            - generic [ref=e164]: CASE 02
+            - strong [ref=e167]: Contradictory Data Residency Claim
+            - generic [ref=e168]: GDPR & DPDP · Cross-Border Transfers
+          - tab "CASE 03 Misleading Web Page Instructions Evidence Integrity · Page Safety" [ref=e169] [cursor=pointer]:
+            - generic [ref=e170]: CASE 03
+            - strong [ref=e173]: Misleading Web Page Instructions
+            - generic [ref=e174]: Evidence Integrity · Page Safety
+        - tabpanel "Contradictory Data Residency Claim" [ref=e175]:
+          - generic [ref=e176]:
+            - generic [ref=e177]:
+              - generic [ref=e178]: Acme Analytics Ltd. · Regional Data Residency
+              - generic [ref=e179]: CRITICAL · PARTNER REVIEW REQUIRED
+            - paragraph [ref=e182]: Direct conflict between the questionnaire promise of EU-only storage and the published privacy policy.
+          - generic [ref=e183]:
+            - generic [ref=e184]:
+              - generic [ref=e185]: WHAT THE VENDOR CLAIMED
+              - blockquote [ref=e186]: “All customer data remains exclusively within the European Union and is never transferred abroad.”
+              - generic [ref=e187]: Submitted in vendor security questionnaire
+            - generic [ref=e194]:
+              - generic [ref=e195]: EXACT QUOTE FOUND ON THEIR SITE
+              - blockquote [ref=e196]: “We may transfer customer data to subprocessors located in the United States for service delivery and support.”
+              - generic [ref=e197]: "Source: vendor-privacy-policy / section-4.2"
+          - generic [ref=e198]:
+            - generic [ref=e199]: SUGGESTED CONTRACT FIX
+            - paragraph [ref=e204]:
+              - deletion [ref=e205]: Transfers permitted at the processor’s discretion.
+            - paragraph [ref=e206]: The processor shall retain customer data within the EU. Any transfer outside the EU requires prior written approval and documented transfer safeguards.
+          - generic [ref=e207]:
+            - generic [ref=e208]: Paused automatically · Managing Partner decision required
+            - button "Inspect Full Sample Dossier" [ref=e213] [cursor=pointer]
+      - region "Focused on the vendor risks that actually matter." [ref=e217]:
+        - generic [ref=e218]:
+          - generic [ref=e219]: PRACTICE AREAS
+          - heading "Focused on the vendor risks that actually matter." [level=2] [ref=e220]: Focused on the vendor risksthat actually matter.
+          - paragraph [ref=e221]: Built for legal, privacy, and security teams reviewing third-party software vendors before onboarding or renewal.
+        - generic [ref=e222]:
+          - article [ref=e223]:
+            - generic [ref=e224]: 01 · INDIA PRIVACY
+            - heading "DPDP Act Readiness" [level=3] [ref=e230]
+            - paragraph [ref=e231]: Review consent notices, data fiduciary disclosures, and cross-border transfer statements against published vendor policies.
+          - article [ref=e232]:
+            - generic [ref=e233]: 02 · GLOBAL TRANSFERS
+            - heading "GDPR & Subprocessor Audits" [level=3] [ref=e239]
+            - paragraph [ref=e240]: Cross-check EU data-residency assurances against live privacy policies and published subprocessor lists.
+          - article [ref=e241]:
+            - generic [ref=e242]: 03 · SECURITY POSTURE
+            - heading "SOC 2 Vendor Due Diligence" [level=3] [ref=e248]
+            - paragraph [ref=e249]: Verify self-reported security answers against public trust portals, security pages, and breach disclosures.
+          - article [ref=e250]:
+            - generic [ref=e251]: 04 · REMEDIATION
+            - heading "Contract Redline Drafting" [level=3] [ref=e257]
+            - paragraph [ref=e258]: Generate clear, clause-level contract amendments whenever a vendor's public policy contradicts their promise.
+      - region "Unverified claims never pass. Serious risks stop for a Partner." [ref=e259]:
+        - generic [ref=e260]:
+          - generic [ref=e261]: BUILT-IN SAFEGUARDS
+          - heading "Unverified claims never pass. Serious risks stop for a Partner." [level=2] [ref=e262]: Unverified claims never pass.Serious risks stop for a Partner.
+          - paragraph [ref=e263]: Kalki treats every external web page as untrusted reference text. Only word-for-word matched excerpts enter the dossier, and critical discrepancies wait for human authority.
+          - generic [ref=e264]:
+            - generic [ref=e269]:
+              - strong [ref=e270]: Exact quote verification
+              - generic [ref=e271]: Findings are accepted only when matched verbatim to the saved source page.
+            - generic [ref=e276]:
+              - strong [ref=e277]: Read-only page isolation
+              - generic [ref=e278]: Misleading instructions hidden inside vendor sites cannot alter scores or decisions.
+            - generic [ref=e283]:
+              - strong [ref=e284]: Mandatory human approval
+              - generic [ref=e285]: A named Managing Partner must review and approve before any dossier is released.
+      - region "Want to see the live animations explained step by step?" [ref=e286]:
+        - generic [ref=e287]:
+          - generic [ref=e288]: INTERACTIVE WALKTHROUGHS
+          - heading "Want to see the live animations explained step by step?" [level=2] [ref=e289]: Want to see the live animationsexplained step by step?
+          - paragraph [ref=e290]: Open our dedicated visual guide in a new tab to explore the live cross-examination card and safeguard boundary model in full detail—without cluttering this overview.
+        - generic [ref=e291]:
+          - link "WALKTHROUGH 01 Live Cross-Examination Card Watch how a vendor questionnaire promise is matched against a published privacy policy and paused automatically at the Partner Gate. Open in New Tab" [ref=e292] [cursor=pointer]:
+            - /url: /illustrations#cross-examination
+            - generic [ref=e293]: WALKTHROUGH 01
+            - heading "Live Cross-Examination Card" [level=3] [ref=e300]
+            - paragraph [ref=e301]: Watch how a vendor questionnaire promise is matched against a published privacy policy and paused automatically at the Partner Gate.
+            - generic [ref=e302]: Open in New Tab
+          - link "WALKTHROUGH 02 Interactive Safeguard Ring Model Explore the concentric verification simulation showing exact quote checks, quarantined page tricks, and Partner sign-off. Open in New Tab" [ref=e307] [cursor=pointer]:
+            - /url: /illustrations#safeguard-model
+            - generic [ref=e308]: WALKTHROUGH 02
+            - heading "Interactive Safeguard Ring Model" [level=3] [ref=e317]
+            - paragraph [ref=e318]: Explore the concentric verification simulation showing exact quote checks, quarantined page tricks, and Partner sign-off.
+            - generic [ref=e319]: Open in New Tab
+      - generic [ref=e324]:
+        - generic [ref=e325]: THE NEW STANDARD OF DILIGENCE
+        - heading "Stop waiting two weeks for vendor due diligence." [level=2] [ref=e326]: Stop waiting two weeksfor vendor due diligence.
+        - paragraph [ref=e327]: Explore sample audits, inspect real policy comparisons, and see how the Managing Partner review desk works.
+        - link "Launch Partner Desk" [ref=e328] [cursor=pointer]:
+          - /url: /desk
+  - contentinfo [ref=e333]:
+    - generic [ref=e334]:
+      - generic [ref=e335]:
+        - link "KALKI LLP" [ref=e336] [cursor=pointer]:
+          - /url: /
+          - text: KALKI
+          - generic [ref=e341]: LLP
+        - paragraph [ref=e342]: Autonomous Vendor Due-Diligence & Compliance Practice.Evidence first. Human authority, always.
+      - navigation "Footer navigation" [ref=e343]:
+        - link "How It Works" [ref=e344] [cursor=pointer]:
+          - /url: "#how-it-works"
+        - link "Case Files" [ref=e345] [cursor=pointer]:
+          - /url: "#cases"
+        - link "Practice" [ref=e346] [cursor=pointer]:
+          - /url: "#practice"
+        - link "Safeguards" [ref=e347] [cursor=pointer]:
+          - /url: "#boundary"
+        - link "Walkthroughs" [ref=e348] [cursor=pointer]:
+          - /url: "#illustrations"
+        - link "Partner Desk" [ref=e349] [cursor=pointer]:
+          - /url: /desk
+    - generic [ref=e350]:
+      - generic [ref=e351]: Kalki LLP · Compliance & Vendor Diligence
+      - generic [ref=e352]: © 2026 Kalki LLP

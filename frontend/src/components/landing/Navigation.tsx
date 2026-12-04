@@ -10,15 +10,50 @@ export const navItems: [string, string][] = [
   ["Walkthroughs", "illustrations"],
 ];
 
-export function Wordmark() {
+export interface WordmarkProps {
+  to?: string;
+  className?: string;
+  isBrandAnchor?: boolean;
+  docked?: boolean;
+}
+
+export function Wordmark({
+  to = "/",
+  className,
+  isBrandAnchor = false,
+  docked = true,
+}: WordmarkProps) {
   return (
-    <Link to="/" className="wordmark">
+    <Link
+      to={to}
+      className={`wordmark${className ? ` ${className}` : ""}${
+        isBrandAnchor && !docked ? " is-docking-hidden" : ""
+      }`}
+      data-kalki-brand-anchor={isBrandAnchor ? "true" : undefined}
+      aria-hidden={isBrandAnchor && !docked ? true : undefined}
+      tabIndex={isBrandAnchor && !docked ? -1 : undefined}
+    >
+      <svg
+        viewBox="16 12 68 76"
+        className="wordmark-mark"
+        data-kalki-brand-mark={isBrandAnchor ? "true" : undefined}
+        aria-hidden="true"
+      >
+        <polygon points="16,12 31,12 31,88 16,88" fill="currentColor" />
+        <polygon points="63,12 84,12 48,48 36,48 36,39" fill="currentColor" />
+        <polygon points="36,52 48,52 84,88 63,88 36,61" fill="currentColor" />
+      </svg>
       KALKI <span>LLP</span>
     </Link>
   );
 }
 
-export function Navigation() {
+export interface NavigationProps {
+  brandDocked?: boolean;
+  pageRevealed?: boolean;
+}
+
+export function Navigation({ brandDocked = true, pageRevealed = true }: NavigationProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
@@ -42,9 +77,13 @@ export function Navigation() {
   }, [open]);
 
   return (
-    <header className={`navigation arch-nav ${scrolled ? "is-scrolled" : ""}`}>
+    <header
+      className={`navigation arch-nav ${scrolled ? "is-scrolled" : ""} ${
+        pageRevealed ? "is-revealed" : "is-curtained"
+      }`}
+    >
       <div className="nav-inner">
-        <Wordmark />
+        <Wordmark isBrandAnchor docked={brandDocked} />
         <nav className={open ? "nav-links open" : "nav-links"} aria-label="Primary">
           {navItems.map(([label, id]) => (
             <a key={id} href={`/#${id}`} onClick={() => setOpen(false)}>
